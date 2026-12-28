@@ -369,14 +369,17 @@ const vname = (ex,v) => EX[ex].v[v] || EX[ex].n;
 const today = () => S.days[dkey(S.off)];
 const pctOf = t => Math.min(1, t.done/t.goal);
 const dayPts = day => day ? day.tasks.reduce((s,t)=>s+100/day.tasks.length*pctOf(t),0) : 0;
-const dayDone = day => !!day && day.tasks.every(t=>t.fin);
+// Kalorien und Schritte sind in jedem Level Pflicht. Ab Level 2 steckt das in der Kalorienaufgabe, in Level 1 prüft es noLog.
+// day.in: gilt nur für Tage seit Einführung der Pflicht, ältere geschaffte Tage bleiben geschafft.
+const noLog = day => !!day.in && !kT(day) && (day.kcal==null || stepsOf(day)==null);
+const dayDone = day => !!day && day.tasks.every(t=>t.fin) && !noLog(day);
 // Geschafft heißt: abgeschlossen und das eigene Ziel ganz erreicht. Nur solche Tage zählen für das Level.
 const tOk = t => !!t.fin && t.done >= t.goal;
-const dayOk = day => !!day && day.tasks.every(tOk);
+const dayOk = day => !!day && day.tasks.every(tOk) && !noLog(day);
 // Kalorien und Schritte trägt man abends ein, deshalb kommen offene Übungen zuerst dran
 const EVE = {kcal:1, steps:1};
 const curIdx = day => { const i = day.tasks.findIndex(t=>!t.fin && !EVE[t.ex]); return i>=0 ? i : day.tasks.findIndex(t=>!t.fin); };
-const goTxt = day => { const i = curIdx(day), ex = day.tasks[i]?.ex; return ex==='kcal' ? (kOn()?'Kalorien eintragen':'Kalorienprofil einrichten') : ex==='steps' ? 'Schritte eintragen' : day.tasks.some(t=>t.fin||t.done>0) ? 'Nächste Aufgabe' : 'Heute starten'; };
+const goTxt = day => { const i = curIdx(day); if (i<0 && noLog(day)) return 'Kalorien und Schritte eintragen'; const ex = day.tasks[i]?.ex; return ex==='kcal' ? (kOn()?'Kalorien eintragen':'Kalorienprofil einrichten') : ex==='steps' ? 'Schritte eintragen' : day.tasks.some(t=>t.fin||t.done>0) ? 'Nächste Aufgabe' : 'Heute starten'; };
 
 /* Wochen-Level: 7 geschaffte Tage am Stück bringen das nächste Level und eine Aufgabe mehr am Tag.
    Alles wird aus den Tagen berechnet, damit spätere Korrekturen am selben Tag stimmen. */
@@ -393,8 +396,8 @@ const ZIEL = {
   5:{squat:30, jack:60, pushup:15, plank:60, situp:25, steps:8000}
 };
 const WOCHE = [['squat','pushup','plank'],['jack','situp','squat'],['pushup','squat','situp'],['plank','jack','pushup'],['squat','pushup','situp'],['situp','jack','squat'],['jack','squat','plank']];
-const LVNEW = lv => ['','Jeden Tag eine Übung.',`Dazu jeden Tag: ${kName(S.body)}.`,'Dazu kommt ein Schrittziel.','Dazu kommt eine zweite Übung.','Dazu kommt eine dritte Übung.'][lv];
-const pflicht = lv => und([['','1 Übung','1 Übung','1 Übung','2 Übungen','3 Übungen'][lv], ...(lv>1?[kName(S.body)]:[]), ...(ZIEL[lv].steps?[fmt(ZIEL[lv].steps)+' Schritte']:[])]);
+const LVNEW = lv => ['','Jeden Tag eine Übung. Dazu trägst du Kalorien und Schritte ein.',`Dazu jeden Tag: ${kName(S.body)}.`,'Dazu kommt ein Schrittziel.','Dazu kommt eine zweite Übung.','Dazu kommt eine dritte Übung.'][lv];
+const pflicht = lv => und([['','1 Übung, dazu Kalorien und Schritte eintragen','1 Übung','1 Übung','2 Übungen','3 Übungen'][lv], ...(lv>1?[kName(S.body)]:[]), ...(ZIEL[lv].steps?[fmt(ZIEL[lv].steps)+' Schritte']:[])]);
 const zielTxt = lv => 'Übungen im Wechsel: '+Object.entries(ZIEL[lv]).filter(([ex])=>ex!=='steps').map(([ex,g]) => ex==='plank' ? g+' s Plank' : g+' '+EX[ex].n).join(', ')+'.';
 const offOf = key => { const [y,m,d] = key.split('-').map(Number); return Math.round((new Date(y,m-1,d,12)-dateAt(0))/864e5); };
 const firstLv = () => Math.min(...Object.keys(S.days).filter(k=>S.days[k].lv).map(offOf));
@@ -508,8 +511,8 @@ function ensureDay(){
   const k = dkey(S.off), old = S.days[k];
   // Wer den Joker-Tag doch noch schafft, bekommt den Joker zurück
   Object.keys(S.jk||{}).forEach(j => { if (dayOk(S.days[j])) { delete S.jk[j]; toast('Tag geschafft. Deinen Joker bekommst du zurück.'); } });
-  if (old && old.lv) { syncK(old); return; }
-  const day = plan(prog(S.off-1));
+  if (old && old.lv) { if (kOn()) old.in = 1; syncK(old); return; }
+  const day = plan(prog(S.off-1)); if (kOn()) day.in = 1;
   if (old) { day.kcal = old.kcal; day.kb = old.kb; day.steps = stepsOf(old) ?? undefined; }
   const st = stepT(day); if (st && day.steps!=null) { st.done = day.steps; st.end = st.fin = st.rev = true; }
   S.days[k] = day; syncK(day);
@@ -559,7 +562,7 @@ function nodeHTML(o, num){
     else {
       cls = 'now'; inner = ICO.play;
       bubble = `<span class="bubble"><span>${goTxt(day)}</span></span>`;
-      sub = `<b>Heute · Tag ${num} von 7</b><br>${n===1?'1 Aufgabe':`${fins} von ${n} Aufgaben erledigt`}`;
+      sub = `<b>Heute · Tag ${num} von 7</b><br>${curIdx(day)<0?'Dein Eintrag fehlt noch':n===1?'1 Aufgabe':`${fins} von ${n} Aufgaben erledigt`}`;
     }
     const btn = `<button class="node ${cls}" data-a="node" data-o="${o}" aria-label="Heutigen Tag öffnen">${inner}</button>`;
     return `<div class="pn cur" style="--x:${X}">${bubble}<div class="ring">${ringSVG(day)}${btn}</div><span class="lb">${sub}</span></div>`;
@@ -568,7 +571,7 @@ function nodeHTML(o, num){
     if (hasJk(o)) { cls = 'jk'; inner = ICO.joker; sub = lbl+'<br>Joker eingesetzt'; }
     else if (!day) { cls = 'miss'; inner = ICO.dash; sub = lbl+'<br>ausgelassen'; }
     else if (dayOk(day)) { cls = 'done'; inner = ICO.check; }
-    else { cls = 'part'; inner = `<b>${Math.round(dayPts(day))}</b>`; sub = lbl+'<br>nicht geschafft'; }
+    else { cls = 'part'; inner = `<b>${Math.round(dayPts(day))}</b>`; sub = lbl+(day.tasks.every(tOk)?'<br>Eintrag fehlte':'<br>nicht geschafft'); }
   }
   const aria = o<S.off ? `${lbl} ansehen` : `${num?`Tag ${num}, `:''}${lbl}, noch gesperrt`;
   return `<div class="pn" style="--x:${X}"><button class="node ${cls}" data-a="node" data-o="${o}" aria-label="${aria}">${inner}</button><span class="lb">${sub}</span></div>`;
@@ -638,8 +641,9 @@ const bearEx = t => t.ex==='plank' ? `${t.goal} Sekunden ${vname(t.ex,t.v)}` : `
 const und = a => a.length>1 ? a.slice(0,-1).join(', ')+' und '+a[a.length-1] : a[0];
 function bearSay(day){
   const open = day.tasks.filter(t=>!tOk(t)), ex = open.filter(t=>!EVE[t.ex]), n = S.off+(S.ui.bl||0), pick = a => a[((n%a.length)+a.length)%a.length];
-  if (!open.length) return {m:0, t:pick(['Na endlich! Geht doch, du Faulpelz. Ich bin stolz auf dich.','Erledigt! Genau so geht das. Morgen will ich das wieder sehen.','Respekt! Jetzt hast du dir das Sofa verdient.'])};
+  if (!open.length && !noLog(day)) return {m:0, t:pick(['Na endlich! Geht doch, du Faulpelz. Ich bin stolz auf dich.','Erledigt! Genau so geht das. Morgen will ich das wieder sehen.','Respekt! Jetzt hast du dir das Sofa verdient.'])};
   if (hasJk(S.off)) return {m:0, t:'Heute ist dein Joker-Tag. Ruh dich aus, morgen legen wir wieder los.'};
+  if (!ex.length && !open.length) return {m:0, t:'Übung erledigt, stark! Trag jetzt noch dein Essen und deine Schritte ein, sonst zählt der Tag nicht.'};
   if (!ex.length) return {m:0, t:open.some(t=>!t.fin) ? 'Übungen erledigt, stark! Trag abends noch dein Essen und deine Schritte ein.' : 'Deine Übungen sitzen. Der Rest hat heute nicht ganz gepasst, morgen ist ein neuer Tag.'};
   const m = bearLv(), left = 24-bearHour();
   return {m:m+1, t:pick(BEAR_T[m])(und(ex.map(bearEx)), left<=1 ? 'Keine Stunde mehr' : `Noch ${left} Stunden`, ex.length)};
@@ -693,18 +697,18 @@ function kcalCard(day){
     : `<div class="card glass"><h2>Kalorien ab Level 2</h2><p class="mut">Ab Level 2 ist die zweite Aufgabe immer dein Kalorienziel. Du kannst dein Profil schon jetzt anlegen.</p><button class="btn gl sm" data-a="kset">Kalorienprofil anlegen</button></div>`;
   const c = dayBal(day), k = day.kcal, zu = S.body.dir==='zu';
   const sv = stepsOf(day), edit = S.ui.kedit || k==null;
-  const badge = !kt ? 'freiwillig' : !kt.fin ? 'Aufgabe 2' : tOk(kt) ? 'Geschafft' : 'Nicht drin';
+  const badge = !kt ? (noLog(day) ? 'Pflicht' : 'Eingetragen') : !kt.fin ? 'Aufgabe 2' : tOk(kt) ? 'Geschafft' : 'Nicht drin';
   const body = edit
-    ? `<p class="mut">Am Ende des Tages eintragen. Dann siehst du, ob du ${zu?'im Überschuss':'im Defizit'} bist.</p>${kcalForm(day,'')}
+    ? `<p class="mut">Trag jeden Abend beides ein. Ohne Kalorien und Schritte zählt der Tag nicht.</p>${kcalForm(day,'')}
        <details class="calc"><summary class="link">Rechnung ansehen</summary>${balRows(c,null)}</details>`
     : `${dayReport(day)||balRows(c,k)}<p>${sv==null?'Deine Schritte fehlen noch. Trag sie ein, dann steht dein Ergebnis fest.':verdict(day)}</p>
        <button class="link" data-a="kedit" style="text-align:left">${sv==null?'Schritte eintragen':'Eintrag ändern'}</button>${sv==null?'':`<details class="calc"><summary class="link">Rechnung ansehen</summary>${balRows(c,k)}</details>`}`;
-  return `<div class="card glass"><div class="lvh"><h2>${dayRep(day)&&!edit?'Tagesbericht':kt?nm:'Kalorien heute'}</h2><span class="lvb glass"><span class="gt">${badge}</span></span></div>${body}
+  return `<div class="card glass"><div class="lvh"><h2>${dayRep(day)&&!edit?'Tagesbericht':kt?nm:'Kalorien und Schritte'}</h2><span class="lvb glass"><span class="gt">${badge}</span></span></div>${body}
     <p class="mut" style="font-size:13px">Alle Werte sind grobe Schätzungen. 7.000 kcal entsprechen etwa 1 kg Körperfett.</p></div>`;
 }
 
 function levelCard(day){
-  const pre = prog(S.off-1), lv = day.lv, ok = dayOk(day), max = lv>=MAXLV, base = max ? pre.run%7 : pre.run, cnt = base+(ok?1:0), left = 7-cnt, p = Math.round(dayPts(day)), any = p>0 || day.tasks.some(t=>t.fin) || day.kcal!=null;
+  const pre = prog(S.off-1), lv = day.lv, ok = dayOk(day), max = lv>=MAXLV, base = max ? pre.run%7 : pre.run, cnt = base+(ok?1:0), left = 7-cnt, p = Math.round(dayPts(day)), any = p>0 || day.tasks.some(t=>t.fin) || day.kcal!=null || day.steps!=null;
   const dots = Array.from({length:7},(_,j)=>`<span class="${j<cnt?'d':j===base&&!ok?'c':''}">${j<cnt?ICO.check:j+1}</span>`).join('');
   const txt = max ? (left ? `Höchstes Level. Noch ${left} ${left===1?'Tag':'Tage'} bis zur vollen Woche.` : 'Eine volle Woche auf dem höchsten Level. Stark!')
     : left===0 ? `Alle 7 Tage geschafft. Ab morgen bist du in Level ${lv+1} mit ${amount(lv+1)} am Tag.`
@@ -712,7 +716,8 @@ function levelCard(day){
   const jk = hasJk(S.off), jn = jkLeft(), gap = jkGap(), J = n => n===1 ? '1 Joker' : n+' Joker';
   const jrow = gap ? `<div class="prop glass"><b>${gap.gap.length===1?'Gestern nicht geschafft':`${gap.gap.length} Tage nicht geschafft`}</b><p class="mut">Mit ${gap.gap.length===1?'einem Joker':gap.gap.length+' Jokern'} bleibt deine Serie von ${gap.run} ${gap.run===1?'Tag':'Tagen'} erhalten. Das geht nur noch heute.</p><div class="row"><button class="btn sm" data-a="jkgap">Joker einsetzen</button><button class="btn gl sm" data-a="jkno">Neu anfangen</button></div></div>`
     : `<div class="jrow${jn||jk?' on':''}">${ICO.joker}<span><b>${jk?'Joker-Tag':jn?J(jn):'Noch kein Joker'}</b><small>${jk?'Heute ist frei, deine Serie bleibt.':jn?'Schützt deine Serie für einen Tag.':'Schaffst du alle 7 Tage, bekommst du einen.'}</small></span>${jk?'<button class="btn gl sm" data-a="jkback">Zurücknehmen</button>':jn&&!ok&&streak()?'<button class="btn gl sm" data-a="jk">Einsetzen</button>':''}</div>`;
-  const rows = day.tasks.map((t,i)=>{ const st = tOk(t) ? 'ok' : t.fin ? 'no' : ''; return `<button class="trow ${st}" data-a="task" data-i="${i}"><i>${st==='ok'?ICO.check:i+1}</i><span>${EVE[t.ex]?tName(t,day):bearEx({...t,done:0})}</span><small>${st==='ok'?'geschafft':st==='no'?'nachholen':'offen'}</small></button>`; }).join('');
+  const rows = day.tasks.map((t,i)=>{ const st = tOk(t) ? 'ok' : t.fin ? 'no' : ''; return `<button class="trow ${st}" data-a="task" data-i="${i}"><i>${st==='ok'?ICO.check:i+1}</i><span>${EVE[t.ex]?tName(t,day):bearEx({...t,done:0})}</span><small>${st==='ok'?'geschafft':st==='no'?'nachholen':'offen'}</small></button>`; }).join('')
+    + (day.in && !kT(day) ? `<button class="trow ${noLog(day)?'':'ok'}" data-a="log"><i>${noLog(day)?'+':ICO.check}</i><span>Kalorien und Schritte</span><small>${noLog(day)?'eintragen':'eingetragen'}</small></button>` : '');
   return `<div class="card glass"><div class="lvh"><h2 class="lvbig">Level <span class="gt">${lv}</span></h2><span class="lvb glass"><span class="gt">${amount(lv)} am Tag</span></span></div>
     <div class="dots" role="img" aria-label="${cnt} von 7 Tagen am Stück geschafft">${dots}</div>
     <p class="mut">${jk ? `Heute ist dein Joker-Tag. Du bleibst bei ${cnt} von 7 Tagen, morgen geht es weiter.` : txt}</p>
@@ -737,6 +742,13 @@ function pfadHTML(){
   </div>`;
 }
 
+function logHTML(day){
+  const head = `<header class="lh"><button class="x glass" data-a="lclose" aria-label="Schließen">${ICO.x}</button></header>`;
+  return head + `<div class="lb2"><div class="stage"><span class="kick glass">Pflicht für jeden Tag</span>
+    <h1>Kalorien und Schritte</h1><p class="mut">Trag am Ende des Tages ein, was du gegessen hast und wie viele Schritte es waren. Ohne beides zählt der Tag nicht.</p></div></div>
+    <footer class="lf glass"><div class="in" style="gap:10px">${kcalForm(day,'L')}<button class="link" data-a="lclose">Später eintragen</button></div></footer>`;
+}
+
 function kcalLesson(day, i, head){
   const t = day.tasks[i], n = day.tasks.length, max = 100/n, c = kOn() ? dayBal(day) : null, nm = kName(S.body);
   const top = `<span class="kick glass">Aufgabe ${i+1} von ${n} · ${Math.round(max)} P</span>`, pic = `<div class="pict glass" aria-hidden="true">${PICT.kcal}</div>`;
@@ -757,6 +769,7 @@ function lessonHTML(){
   const pts = Math.round(dayPts(day));
   const segs = day.tasks.map((t,j)=>`<span><i style="width:${S.ui.fin||t.fin?100:j===i?pctOf(t)*100:0}%"></i></span>`).join('');
   const head = `<header class="lh"><button class="x glass" data-a="lclose" aria-label="Schließen, Fortschritt bleibt gespeichert">${ICO.x}</button><div class="segs" aria-label="Aufgabe ${i+1} von ${n}">${segs}</div><span class="lp glass"><span class="gt">${pts} P</span></span></header>`;
+  if (!S.ui.fin && i<0 && noLog(day)) return logHTML(day);
   if (S.ui.fin || i<0) return head + finishHTML();
   const t = day.tasks[i], e = EX[t.ex], max = 100/n;
   t.rev = true;
@@ -834,7 +847,7 @@ function finishHTML(){
 }
 
 function redoBtns(day){
-  return day.tasks.map((t,i)=>t.fin&&!tOk(t)?`<button class="btn full" data-a="redo" data-i="${i}">${t.ex==='kcal'?'Kalorien-Eintrag ändern':t.ex==='steps'?'Schrittzahl ändern':tName(t,day)+' nachholen'}</button>`:'').join('');
+  return day.tasks.map((t,i)=>t.fin&&!tOk(t)?`<button class="btn full" data-a="redo" data-i="${i}">${t.ex==='kcal'?'Kalorien-Eintrag ändern':t.ex==='steps'?'Schrittzahl ändern':tName(t,day)+' nachholen'}</button>`:'').join('') + (noLog(day)?'<button class="btn full" data-a="log">Kalorien und Schritte eintragen</button>':'');
 }
 
 /* ---------- Einstieg ---------- */
@@ -865,8 +878,8 @@ function obHTML(){
   const fld = (id,l,mode,ph) => `<label class="fl">${l}<input id="o-${id}" type="number" inputmode="${mode}" ${id==='w'?'step="0.1"':''} value="${OB[id]}" placeholder="${ph}"${e[0]===id?' aria-invalid="true" aria-describedby="o-err"':''}></label>`;
   const err = `<p id="o-err" class="oerr" role="alert"${e[1]?'':' hidden'}>${e[1]||''}${e[0]==='thin'?' <button type="button" class="link" data-a="obdir" data-v="zu">Auf Zunehmen wechseln</button>':''}</p>`;
   const [stage, foot] = k==='intro'
-    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"><p class="say glass">Ich bin der Bärserker. Ich sag dir, was du zu tun hast. Und wehe, du drückst dich!</p></div><h1 class="gt">Bärserker</h1><p>Du beginnst mit einer Aufgabe am Tag. Nach 7 geschafften Tagen am Stück steigst du ein Level auf und bekommst eine Aufgabe mehr.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
-    : k==='dir' ? [`<div class="pict glass" aria-hidden="true">${PICT.kcal}</div><h1>Was ist dein Ziel?</h1><p class="mut">Ab Level 2 ist die zweite Aufgabe jeden Tag dein Kalorienziel: ein Defizit beim Abnehmen, ein Überschuss beim Zunehmen.</p>
+    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"><p class="say glass">Ich bin der Bärserker. Ich sag dir, was du zu tun hast. Und wehe, du drückst dich!</p></div><h1 class="gt">Bärserker</h1><p>Du beginnst mit einer Übung am Tag und trägst dazu jeden Abend Kalorien und Schritte ein. Nach 7 geschafften Tagen am Stück steigst du ein Level auf und bekommst eine Aufgabe mehr.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
+    : k==='dir' ? [`<div class="pict glass" aria-hidden="true">${PICT.kcal}</div><h1>Was ist dein Ziel?</h1><p class="mut">Kalorien und Schritte trägst du von Anfang an jeden Tag ein. Ab Level 2 musst du auch dein Kalorienziel schaffen: ein Defizit beim Abnehmen, ein Überschuss beim Zunehmen.</p>
       <div class="opts1" style="width:100%"><button class="btn ${OB.dir==='ab'?'':'gl'}" data-a="obdir" data-v="ab">Abnehmen</button><button class="btn ${OB.dir==='zu'?'':'gl'}" data-a="obdir" data-v="zu">Zunehmen</button></div>`,
        nx()]
     : k==='data' ? [`<h1>Über dich</h1><p class="mut">Daraus berechnet die App, wie viel dein Körper am Tag verbraucht.</p>
@@ -892,7 +905,7 @@ function zieleHTML(){
   const ladder = Array.from({length:MAXLV},(_,j)=>j+1).map(l=>`<div class="${l===me?'c':l<me?'d':''}"><b>${l<me?ICO.check:l}</b><span><strong>${amount(l)} am Tag</strong><small class="zl">${pflicht(l)}</small><small>${zielTxt(l)}</small></span></div>`).join('');
   return `<div class="stack">
     ${kc}
-    <div class="card glass"><h2>Deine Level</h2><p class="mut">7 geschaffte Tage am Stück bringen dich ins nächste Level. Geschafft ist ein Tag, wenn du jede Aufgabe ganz erfüllst. Das Kalorienziel zählt ab Level 2 genauso als Aufgabe wie eine Übung. Verpasst du einen Tag, beginnen die 7 Tage neu. Dein Level behältst du. Die Aufgaben sind vorgegeben und für alle gleich.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen bekommst du einen Joker. Er schützt deine Serie für einen Tag, auch noch am Tag danach. Der Joker-Tag selbst zählt nicht zu den 7.</small></span></div><div class="ladder">${ladder}</div></div>
+    <div class="card glass"><h2>Deine Level</h2><p class="mut">7 geschaffte Tage am Stück bringen dich ins nächste Level. Geschafft ist ein Tag, wenn du jede Aufgabe ganz erfüllst und deine Kalorien und Schritte einträgst. Das Kalorienziel zählt ab Level 2 genauso als Aufgabe wie eine Übung. Verpasst du einen Tag, beginnen die 7 Tage neu. Dein Level behältst du. Die Aufgaben sind vorgegeben und für alle gleich.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen bekommst du einen Joker. Er schützt deine Serie für einen Tag, auch noch am Tag danach. Der Joker-Tag selbst zählt nicht zu den 7.</small></span></div><div class="ladder">${ladder}</div></div>
     ${LIVE?liveHTML():demoHTML()}
   </div>`;
 }
@@ -1011,7 +1024,7 @@ function daySheet(o){
   if (!day) { openSheet(`<h2>${d}</h2><p>An diesem Tag wurde nichts erledigt. Verpasste Tage lassen sich nicht nachholen. Ohne Joker beginnt die Zählung der 7 Tage danach neu, dein Level bleibt.</p><button class="btn gl" data-a="close">Schließen</button>`); return; }
   const n = day.tasks.length, isT = o===S.off;
   openSheet(`<h2>${d}</h2><p><b class="gt" style="font-size:40px">${Math.round(dayPts(day))}</b> <span class="mut">von 100 Punkten</span></p>
-    ${day.lv?`<p class="mut">Level ${day.lv}: ${dayOk(day)?'Der Tag zählt.':jk?'Joker eingesetzt. Deine Serie bleibt, der Tag selbst zählt nicht zu den 7.':isT?'Der Tag zählt noch nicht. Bis Mitternacht kannst du nachholen.':'Der Tag hat nicht gezählt, die 7 Tage haben neu begonnen.'}</p>`:''}
+    ${day.lv?`<p class="mut">Level ${day.lv}: ${dayOk(day)?'Der Tag zählt.':jk?'Joker eingesetzt. Deine Serie bleibt, der Tag selbst zählt nicht zu den 7.':isT?(noLog(day)?'Der Tag zählt erst, wenn auch Kalorien und Schritte eingetragen sind. Das geht bis Mitternacht.':'Der Tag zählt noch nicht. Bis Mitternacht kannst du nachholen.'):(noLog(day)?'Kalorien oder Schritte haben gefehlt. ':'')+'Der Tag hat nicht gezählt, die 7 Tage haben neu begonnen.'}</p>`:''}
     <div class="dl glass">${day.tasks.map(t=>`<div><span>${tName(t,day)}</span><span>${tVal(t,day)} · <b>${Math.round(100/n*pctOf(t))} P</b></span></div>`).join('')}</div>
     ${day.kcal!=null && kOn() ? dayReport(day) || balRows(dayBal(day),day.kcal) : ''}
     ${isT?redoBtns(day):''}
@@ -1064,6 +1077,7 @@ function act(a,el){
     case 'jkgap': { const g = jkGap(); if (!g) return; S.jk = {...S.jk}; g.gap.forEach(o => S.jk[dkey(o)] = 1); if (fresh(day)) delete day.lv; toast('Gerettet. Deine Serie geht weiter.'); break; }
     case 'jkno': S.jkno = dkey(S.off); break;
     case 'task': if (tOk(t)) { daySheet(S.off); return; } if (t.fin) { act('redo',el); return; } S.ui.idx = i; S.ui.lesson = true; S.ui.fin = false; break;
+    case 'log': if (!noLog(day)) { daySheet(S.off); return; } S.ui.idx = -1; S.ui.lesson = true; S.ui.fin = false; closeSheet(); break;
     case 'redo': if (t.ex==='kcal') S.ui.kform = true; else { t.fin = false; delete t.end; } S.ui.idx = i; S.ui.lesson = true; S.ui.fin = false; closeSheet(); break;
     case 'goon': delete t.end; break;
     case 'kform': S.ui.kform = true; break;
@@ -1084,7 +1098,8 @@ function act(a,el){
     case 'end': delete tm[i]; t.end = true; break;
     case 'fin': {
       finTask(t,i);
-      if (curIdx(day) < 0) S.ui.fin = true;
+      if (curIdx(day) < 0 && noLog(day)) { S.ui.lesson = false; delete S.ui.idx; toast('Übung eingetragen. Jetzt fehlen noch Kalorien und Schritte.'); }
+      else if (curIdx(day) < 0) S.ui.fin = true;
       else { S.ui.lesson = false; S.ui.fin = false; toast(`Geschafft! Tippe auf heute für Aufgabe ${curIdx(day)+1} von ${day.tasks.length}.`); }
       break;
     }
@@ -1117,7 +1132,8 @@ function act(a,el){
       if (sr) setSteps(day,sv);
       if (kr) { day.kcal = v; day.kb = {...S.body}; }
       syncK(day); S.ui.kedit = false; delete S.ui.kform;
-      if (p) S.ui.idx = day.tasks.indexOf(kt);
+      if (p && kt) S.ui.idx = day.tasks.indexOf(kt);
+      else if (p && !noLog(day)) { delete S.ui.idx; if (curIdx(day) < 0) S.ui.fin = true; else { S.ui.lesson = false; toast('Eingetragen. Jetzt fehlt noch deine Übung.'); } }
       const open = day.kcal==null ? 'Schritte eingetragen. Dein Essen fehlt noch.' : stepsOf(day)==null ? 'Eingetragen. Deine Schritte fehlen noch.' : '';
       if (open) toast(open);
       else if (!p) {
@@ -1149,7 +1165,7 @@ function act(a,el){
     case 'demo':
       if (kT(day) && !kOn()) { kcalSheet(); toast('Leg zuerst dein Kalorienprofil an.'); return; }
       day.tasks.forEach((x,j) => { if (x.ex==='kcal' || tOk(x)) return; x.done = x.goal; if (x.ex==='steps') day.steps = x.goal; finTask(x,j); });
-      if (kT(day)) { if (day.steps==null) day.steps = 5000; day.kb = {...S.body}; { const c = dayBal(day); day.kcal = c.zu ? c.burn+300 : Math.max(c.lo, c.burn-500); } syncK(day); }
+      if (kOn()) { if (day.steps==null) day.steps = 5000; day.kb = {...S.body}; { const c = dayBal(day); day.kcal = c.zu ? c.burn+300 : Math.max(c.lo, c.burn-500); } syncK(day); }
       S.off++; S.ui = {}; tm = {}; scrolled = false;
       { const q = prog(S.off-1); toast(q.run===0 && q.lv>day.lv ? `Level ${q.lv} erreicht: ab heute ${amount(q.lv)} am Tag.` : `Geschafft. Heute ist Tag ${q.run%7+1} von 7.`); }
       if (view!=='pfad') location.hash = 'pfad';
