@@ -326,7 +326,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Contest (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true;
+const LIVE = true, VERS = '28.12.2026, 18:00';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
@@ -915,7 +915,7 @@ const demoHTML = () => `<div class="card glass"><h2>Demo</h2><p class="mut">Prot
       <button class="btn gl" data-a="today0">Heutigen Tag zurücksetzen</button><button class="btn gl" data-a="next">Nächsten Tag ohne Erledigen</button><button class="btn gl" data-a="tag1" id="tag1Btn">${TAG1}</button><button class="btn gl" data-a="reset" id="resetBtn">Beispiel ab Tag 7 laden</button>
       <h3>Bär ausprobieren</h3><p class="mut">Solange eine Übung offen ist, wird er von morgens bis nachts immer aggressiver. Wähle eine Uhrzeit.</p>
       <div class="row">${[['','Jetzt'],[8,'8 Uhr'],[14,'14 Uhr'],[18,'18 Uhr'],[21,'21 Uhr'],[23,'23 Uhr']].map(([h,l])=>`<button class="btn sm ${(S.ui.hr??'')===h?'':'gl'}" data-a="hr" data-v="${h}" aria-pressed="${(S.ui.hr??'')===h}">${l}</button>`).join('')}</div></div>`;
-const liveHTML = () => `${installHint(1)}<div class="card glass"><h2>Deine Daten</h2><p class="mut">Alles liegt nur auf diesem Handy. Löschst du die App oder die Browserdaten, ist dein Stand weg.</p>
+const liveHTML = () => `${installHint(1)}<div class="card glass"><h2>Deine Daten</h2><p class="mut">Alles liegt nur auf diesem Handy. Löschst du die App oder die Browserdaten, ist dein Stand weg.</p>${VERS?`<p class="mut" style="font-size:13px">Fassung vom ${VERS} Uhr. Updates holt sich die App mit Internet von selbst.</p>`:''}
       <button class="btn gl" data-a="today0">Heutigen Tag zurücksetzen</button><button class="btn gl" data-a="tag1" id="tag1Btn">${TAG1}</button></div>`;
 
 /* ---------- Contest: Stände werden als Code verschickt, es gibt keinen Server ---------- */
@@ -1318,6 +1318,16 @@ hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
 </script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>
+// Sucht bei jedem Zurückkehren in die App nach einem Update und lädt es, sobald gerade nichts eingegeben wird
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker; let had = !!sw.controller, neu = false;
+  const busy = () => !document.querySelector('#lesson').hidden || !document.querySelector('#sheet').hidden || !!document.activeElement?.matches('input,textarea') || [...document.querySelectorAll('input')].some(x => x.value !== x.defaultValue);
+  const go = () => { if (neu && !busy()) { neu = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) neu = true; had = true; go(); });
+  sw.register('sw.js', {updateViaCache:'none'}).then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); go(); } })).catch(() => {});
+  setInterval(go, 5000);
+}
+</script>
 </body>
 </html>
