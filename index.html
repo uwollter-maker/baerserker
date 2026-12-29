@@ -339,7 +339,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Contest (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '29.12.2026, 23:37';
+const LIVE = true, VERS = '29.12.2026, 23:49';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
@@ -688,26 +688,114 @@ function dayReport(day){
 }
 
 /* ---------- Maskottchen ---------- */
-// Derb ist der Bär nur bei offenen Übungen, von morgens (m1) bis nachts (m5) immer schlimmer. Essen, Kalorien und Joker-Tage kommentiert er immer freundlich.
+// Der Bär beleidigt persönlich, von morgens (m1) bis nachts (m5) immer schlimmer. Ziel sind Faulheit, Ausreden, Serie und Contest, nie Körper, Gewicht oder wie viel jemand isst.
 const bearHour = () => S.ui.hr ?? new Date().getHours();
 const bearLv = () => { const h = bearHour(); return h<12 ? 0 : h<17 ? 1 : h<20 ? 2 : h<22 ? 3 : 4; };
 const BEAR_T = [
-  [x=>`Raus aus den Federn, du Faulpelz! ${x}, und zwar zackig!`, (x,t,k)=>`Was glotzt du so? Sieh zu, dass du deine ${k>1?'Übungen':'Übung'} erledigst! ${x}. Sofort!`, x=>`Kein Kaffee, kein Gejammer! Erst ${x}, du Schlafmütze!`],
-  [x=>`Willst du mich verarschen? ${x} sind immer noch offen. Beweg deinen Arsch!`, x=>`Schon Mittag, du fauler Sack! ${x}. Jetzt, nicht später!`, x=>`Quatsch nicht, mach! ${x}, du Lappen!`],
-  [x=>`Runter vom Sofa, du Lahmarsch! ${x}, verdammte Scheiße!`, x=>`Deine Ausreden interessieren mich einen Scheiß! ${x}, du Jammerlappen!`, x=>`Den ganzen Tag Zeit gehabt und nichts gebacken gekriegt, du Pfeife! ${x}!`],
-  [x=>`Ist das dein scheiß Ernst? ${x}, und du kriegst es nicht hin, du Versager!`, x=>`Schnauze halten und den faulen Arsch hoch! ${x}, du elender Drückeberger!`, x=>`Ich hab die Schnauze voll von dir, du Vollversager! ${x}, aber dalli!`],
-  [(x,t,k)=>`${t}, du verdammter Versager! Mach deine scheiß ${k>1?'Übungen':'Übung'}, sonst komm ich zu dir nach Hause!`, x=>`Ich zieh mir schon die Schuhe an, du faules Arschloch! ${x}, oder ich trete dir die Tür ein!`, x=>`Ich weiß, wo dein Sofa steht, du Vollidiot! ${x}, oder ich schleif dich da runter!`]
+  [x=>`Raus aus den Federn, du Faulpelz! ${x}, und zwar zackig!`,
+   (x,t,k,N)=>`${N}, du hast schon beim Aufstehen aufgegeben, oder? ${x}, du Waschlappen!`,
+   x=>`Was glotzt du mich so blöd an? Ab auf den Boden! ${x}. Sofort!`,
+   x=>`Dein Wecker hat heute schon mehr geleistet als du, du faule Sau! ${x}!`,
+   x=>`Kein Kaffee, kein Gejammer! Erst ${x}, du Schlafmütze!`,
+   (x,t,k,N)=>`Neuer Tag, gleicher Versager? Beweis mir das Gegenteil, ${N}! ${x}!`,
+   x=>`Guten Morgen, du Vollpfosten! ${x}, bevor dir wieder eine deiner Scheißausreden einfällt!`,
+   x=>`Ich kenne Steine, die mehr Ehrgeiz haben als du. ${x}, du Schlaftablette!`,
+   x=>`Aufstehen, du Trantüte! ${x}, und wisch dir die Fresse trocken!`,
+   (x,t,k,N)=>`Ach, ${N} lebt auch noch? Dann los, du Penntüte! ${x}!`,
+   x=>`Schon wach und trotzdem zu nichts zu gebrauchen! ${x}, du Schnarchnase!`,
+   x=>`Ich hatte gehofft, heute kommt jemand mit Eiern. Stattdessen kommst du. ${x}, du Weichei!`,
+   (x,t,k,N)=>`Glückwunsch, ${N}, du hast es bis zum Handy geschafft. Jetzt ${x}, du fauler Hund!`,
+   x=>`Mach mir heute bloß nicht wieder den Lauch! ${x}, du Flitzpiepe!`],
+  [x=>`Willst du mich verarschen? Halber Tag rum und nichts passiert! ${x}. Beweg deinen Arsch!`,
+   (x,t,k,N)=>`${N}, du bist so nutzlos wie ein Fahrrad ohne Räder! ${x}, du Lappen!`,
+   x=>`Schon Mittag, du fauler Sack! ${x}. Jetzt, nicht später!`,
+   (x,t,k)=>`Zum Handyglotzen hast du Zeit, aber nicht für deine ${k>1?'Übungen':'Übung'}? ${x}, du Hohlbirne!`,
+   x=>`Bis jetzt hast du genau einen Scheiß geschafft, du Null! ${x}!`,
+   x=>`Erzähl deine Ausreden deiner Oma, du Weichei! ${x}!`,
+   (x,t,k,N)=>`Jede Schnecke lacht dich aus, ${N}! ${x}, du lahme Krücke!`,
+   x=>`Quatsch nicht, mach! ${x}, du Großmaul!`,
+   (x,t,k,N)=>`${N}, mein Bauchnabel hat mehr Disziplin als du! ${x}, du Knalltüte!`,
+   x=>`Mahlzeit, du Taugenichts! ${x}, und zwar bevor ich richtig sauer werde!`,
+   x=>`Du denkst seit Stunden drüber nach, du Denkzwerg! ${x}. Fertig, aus!`,
+   x=>`Wenn Faulheit wehtäte, würdest du den ganzen Tag schreien! ${x}, du fauler Knochen!`,
+   (x,t,k,N)=>`Was ist los, ${N}, hast du Angst vor dem Fußboden? ${x}, du Schisser!`,
+   x=>`„Mach ich später“, sagt der Versager jeden Tag! ${x}, du Labertasche!`],
+  [x=>`Runter vom Sofa, du Lahmarsch! ${x}, verdammte Scheiße!`,
+   (x,t,k,N)=>`Große Fresse, nichts dahinter. Typisch ${N}! ${x}, du Blender!`,
+   x=>`Deine Ausreden interessieren mich einen Scheiß! ${x}, du Jammerlappen!`,
+   x=>`Dein Sofa hat mehr Rückgrat als du! ${x}, du jämmerliche Wurst!`,
+   x=>`Den ganzen Tag Zeit gehabt und nichts gebacken gekriegt, du Pfeife! ${x}!`,
+   (x,t,k,N)=>`${N}, wegen Leuten wie dir wurden Ausreden erfunden! ${x}, du Nichtsnutz!`,
+   x=>`Du gibst schneller auf, als ich „Arschloch“ sagen kann! ${x}, du Memme!`,
+   x=>`Dumm rumsitzen kannst du, sonst kannst du gar nichts! ${x}, du Schwachmat!`,
+   x=>`Feierabend? Für dich noch lange nicht, du Faulenzer! ${x}, los jetzt!`,
+   (x,t,k,N)=>`Ich hab ${N} gesagt, nicht Schlaffi! Oder ist das dasselbe? ${x}, du Schlappschwanz!`,
+   x=>`Alle anderen sind längst fertig, nur du Trottel nicht! ${x}!`,
+   x=>`Mit deiner Einstellung verlierst du sogar gegen einen Stuhl! ${x}, du Lusche!`,
+   (x,t,k,N)=>`${N}, du bist wie WLAN im Keller: schwach und nie da, wenn man dich braucht! ${x}, du Niete!`,
+   x=>`Heul leiser und beweg dich, du Mimose! ${x}, verdammt noch mal!`],
+  [x=>`Ist das dein scheiß Ernst? ${x}, und du kriegst es nicht hin, du Versager!`,
+   (x,t,k,N)=>`${N}, du bist eine einzige Enttäuschung! ${x}, du faule Sau!`,
+   x=>`Halt die Fresse und fang endlich an! ${x}, du erbärmlicher Jammerlappen!`,
+   (x,t,k,N)=>`Sogar dein innerer Schweinehund schämt sich für dich, ${N}! ${x}, du Pfosten!`,
+   x=>`Ich hab die Schnauze voll von dir, du Vollversager! ${x}, aber dalli!`,
+   x=>`Nur beim Versagen gibst du dir richtig Mühe! ${x}, du Totalausfall!`,
+   x=>`Du kriegst wirklich gar nichts auf die Reihe, du Arschgeige! ${x}!`,
+   x=>`Beweg endlich deinen faulen Arsch, du elender Drückeberger! ${x}!`,
+   (x,t,k,N)=>`${N}, du Vollpfosten, wie kann man so faul sein und dafür auch noch stolz gucken? ${x}!`,
+   x=>`Du bist kein Bärserker, du bist ein scheiß Kuscheltier! ${x}, du Waschlappen!`,
+   x=>`Noch eine Ausrede und ich raste aus, du Schwachkopf! ${x}!`,
+   x=>`So viel Scheiße wie du kann man an einem Tag gar nicht labern! ${x}, du Dummschwätzer!`,
+   (x,t,k,N)=>`Weißt du, was ich an dir mag, ${N}? Einen Scheiß! ${x}, du Arschkrampe!`,
+   x=>`Leg das verdammte Handy weg, du Vollidiot! ${x}, und danach will ich dich schwitzen sehen!`],
+  [(x,t,k)=>`${t}, du verdammter Versager! Mach deine scheiß ${k>1?'Übungen':'Übung'}, sonst komm ich zu dir nach Hause!`,
+   (x,t,k,N)=>`Ich hasse Versager, und du bist der größte von allen, ${N}! ${x}, du Arschloch!`,
+   x=>`Ich zieh mir schon die Schuhe an, du faules Arschloch! ${x}, oder ich trete dir die Tür ein!`,
+   x=>`Du gehst jetzt nicht ins Bett, du feige Sau! Erst ${x}!`,
+   (x,t,k,N)=>`${t}, ${N}! Wenn du das heute verkackst, lach ich dich morgen den ganzen Tag aus, du Vollidiot!`,
+   x=>`Ich weiß, wo dein Sofa steht, du Vollidiot! ${x}, oder ich schleif dich da runter!`,
+   x=>`Willst du mich komplett verarschen, du Arschgeige? ${x}, oder ich komm vorbei und zähl persönlich mit!`,
+   (x,t,k,N)=>`${N}, du lässt es echt bis zum letzten Drücker kommen, du dämlicher Vollhorst! ${x}, verdammte Scheiße!`,
+   x=>`Ich sitz schon im Auto, du Pissnelke! ${x}, oder ich hupe die ganze Straße wach!`,
+   (x,t,k,N)=>`${t}, ${N}, und du liegst schon wieder rum, du nutzloser Sack! ${x}!`,
+   x=>`Was für eine erbärmliche Vorstellung, du Totalversager! ${x}, oder du brauchst mir morgen nicht mehr unter die Augen zu treten!`,
+   x=>`Letzte Chance, du Wichser! ${x}, und zwar jetzt, verdammte Scheiße!`,
+   (x,t,k,N)=>`Morgen früh schaust du in den Spiegel und siehst einen Drückeberger, ${N}! ${x}, du Arschgeige!`,
+   x=>`Verfickte Scheiße, wie faul kann man sein? ${x}, du Drecksack, und keine Widerrede!`]
 ];
+// Von Mitternacht bis 5 Uhr: Der neue Tag hat gerade erst angefangen
+const BEAR_N = [
+  x=>`Was glotzt du mitten in der Nacht aufs Handy, du Eule? Ab ins Bett! Morgen früh: ${x}!`,
+  (x,t,k,N)=>`${N}, um diese Uhrzeit bist du wach, aber morgens kommst du nicht hoch, du Pappnase? ${x}, oder geh schlafen!`,
+  x=>`Kannst du nicht schlafen, weil du so faul warst? Geschieht dir recht, du Lappen! ${x}, dann bist du müde!`,
+  x=>`Weck mich noch einmal um diese Zeit, du Spinner, und es knallt! ${x}, oder ab in die Falle!`,
+  (x,t,k,N)=>`Neuer Tag, neue Chance, dich zu blamieren, ${N}! Heute dran: ${x}. Und jetzt penn, du Nachtgespenst!`,
+  x=>`Licht aus, Klappe zu, du Knalltüte! ${x}, sobald du die Augen wieder aufkriegst!`
+];
+// Sprüche mit den echten Zahlen: Serie und Stand im Contest
+function bearNow(x, N){
+  const a = [], st = streak(), P = n => n===1 ? '1 Punkt' : n+' Punkte';
+  if (LIVE && peers().length) {
+    const ws = weekStart(S.off), q = peers().map(z=>({n:esc(z.n), p:peerWeek(z,ws)})).sort((u,v)=>v.p-u.p)[0], d = q.p-weekPts(ws);
+    if (d>0) a.push(`${q.n} hat diese Woche ${P(d)} mehr als du, ${N}. Und du sitzt nur blöd rum, du Loser? ${x}!`);
+    if (d<0) a.push(`Du liegst ${P(-d)} vor ${q.n}, und schon wirst du faul, du arroganter Sack? ${x}!`);
+  }
+  if (st>=2) a.push(`${st} Tage am Stück geschafft, und heute willst du alles wegschmeißen, du Vollidiot? ${x}!`);
+  else if (st===0 && Object.keys(S.days).some(k => k!==dkey(S.off))) a.push(`Deine Serie steht bei null, ${N}. Null! Genau wie deine Disziplin, du Flasche! ${x}!`);
+  return a;
+}
 const bearEx = t => t.ex==='plank' ? `${t.goal} Sekunden ${vname(t.ex,t.v)}` : `${Math.max(1,t.goal-(t.done<t.goal?t.done:0))} ${vname(t.ex,t.v)}`;
 const und = a => a.length>1 ? a.slice(0,-1).join(', ')+' und '+a[a.length-1] : a[0];
 function bearSay(day){
-  const open = day.tasks.filter(t=>!tOk(t)), ex = open.filter(t=>!EVE[t.ex]), n = S.off+(S.ui.bl||0), pick = a => a[((n%a.length)+a.length)%a.length];
-  if (!open.length && !noLog(day)) return {m:0, t:pick(['Na endlich! Geht doch, du Faulpelz. Ich bin stolz auf dich.','Erledigt! Genau so geht das. Morgen will ich das wieder sehen.','Respekt! Jetzt hast du dir das Sofa verdient.'])};
-  if (hasJk(S.off)) return {m:0, t:'Heute ist dein Joker-Tag. Ruh dich aus, morgen legen wir wieder los.'};
-  if (!ex.length && !open.length) return {m:0, t:'Übung erledigt, stark! Trag jetzt noch dein Essen und deine Schritte ein, sonst zählt der Tag nicht.'};
-  if (!ex.length) return {m:0, t:open.some(t=>!t.fin) ? 'Übungen erledigt, stark! Trag abends noch dein Essen und deine Schritte ein.' : 'Deine Übungen sitzen. Der Rest hat heute nicht ganz gepasst, morgen ist ein neuer Tag.'};
+  const N = esc(S.me?.n || 'Freundchen'), open = day.tasks.filter(t=>!tOk(t)), ex = open.filter(t=>!EVE[t.ex]), n = S.bn||0, pick = a => a[((n%a.length)+a.length)%a.length];
+  if (!open.length && !noLog(day)) return {m:0, t:pick([`Na endlich, du Faulpelz! Ich hatte dich schon abgeschrieben. Stark, ${N}.`,'Erledigt! Bild dir bloß nichts drauf ein, du Angeber. Morgen trete ich dir wieder in den Arsch.',`Respekt, ${N}. Heute bist du ausnahmsweise mal kein Versager.`,'Geht doch, du Sturkopf! Jetzt hast du dir das Sofa verdient.'])};
+  if (hasJk(S.off)) return {m:0, t:'Heute ist dein Joker-Tag. Ruh dich aus, du Glückspilz. Morgen ist Schluss mit der Faulenzerei!'};
+  if (!ex.length && !open.length) return {m:0, t:'Übung erledigt, stark! Jetzt noch Essen und Schritte eintragen, sonst zählt der Tag nicht. Zwei Zahlen, das kriegst sogar du hin, du Pfosten!'};
+  if (!ex.length) return {m:0, t:open.some(t=>!t.fin) ? 'Übungen erledigt, stark! Trag abends noch Essen und Schritte ein. Und wehe, du vergisst es, du Schussel!' : 'Deine Übungen sitzen. Der Rest hat heute nicht ganz gepasst, morgen ist ein neuer Tag.'};
   const m = bearLv(), left = 24-bearHour();
-  return {m:m+1, t:pick(BEAR_T[m])(und(ex.map(bearEx)), left<=1 ? 'Keine Stunde mehr' : `Noch ${left} Stunden`, ex.length)};
+  const x = und(ex.map(bearEx)), L = (bearHour()<5 ? BEAR_N : BEAR_T[m]).map(f => f(x, left<=1 ? 'Keine Stunde mehr' : `Noch ${left} Stunden`, ex.length, N));
+  bearNow(x,N).forEach((t,i) => L.splice(1+i*5, 0, t));   // zwischen die festen Sprüche mischen
+  return {m:m+1, t:pick(L)};
 }
 const bearHTML = day => { const b = bearSay(day); return `<div class="bear m${b.m}"><button data-a="bear" aria-label="Der Bär sagt noch etwas"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"></button><p class="say glass" aria-live="polite">${b.t}</p></div>`; };
 
@@ -997,7 +1085,7 @@ function obHTML(){
   const fld = (id,l,mode,ph) => `<label class="fl">${l}<input id="o-${id}" type="number" inputmode="${mode}" ${id==='w'?'step="0.1"':''} value="${OB[id]}" placeholder="${ph}"${e[0]===id?' aria-invalid="true" aria-describedby="o-err"':''}></label>`;
   const err = `<p id="o-err" class="oerr" role="alert"${e[1]?'':' hidden'}>${e[1]||''}${e[0]==='thin'?' <button type="button" class="link" data-a="obdir" data-v="zu">Auf Zunehmen wechseln</button>':''}</p>`;
   const [stage, foot] = k==='intro'
-    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"><p class="say glass">Ich bin der Bärserker. Ich sag dir, was du zu tun hast. Und wehe, du drückst dich!</p></div><h1 class="gt">Bärserker</h1><p>Du beginnst mit einer Übung am Tag und trägst dazu jeden Abend Kalorien und Schritte ein. Nach 7 geschafften Tagen am Stück steigst du ein Level auf und bekommst eine Aufgabe mehr.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
+    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"><p class="say glass">Ich bin der Bärserker. Ich beleidige dich so lange, bis du trainierst. Und wehe, du drückst dich, du Faulpelz!</p></div><h1 class="gt">Bärserker</h1><p>Du beginnst mit einer Übung am Tag und trägst dazu jeden Abend Kalorien und Schritte ein. Nach 7 geschafften Tagen am Stück steigst du ein Level auf und bekommst eine Aufgabe mehr.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
     : k==='dir' ? [`<div class="pict glass" aria-hidden="true">${PICT.kcal}</div><h1>Was ist dein Ziel?</h1><p class="mut">Kalorien und Schritte trägst du von Anfang an jeden Tag ein. Ab Level 2 musst du auch dein Kalorienziel schaffen: ein Defizit beim Abnehmen, ein Überschuss beim Zunehmen.</p>
       <div class="opts1" style="width:100%"><button class="btn ${OB.dir==='ab'?'':'gl'}" data-a="obdir" data-v="ab">Abnehmen</button><button class="btn ${OB.dir==='zu'?'':'gl'}" data-a="obdir" data-v="zu">Zunehmen</button></div>`,
        nx()]
@@ -1239,8 +1327,8 @@ function act(a,el){
       el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b===el)));
       kPrev(); return;
     }
-    case 'bear': S.ui.bl = (S.ui.bl||0)+1; break;
-    case 'hr': if (el.dataset.v==='') delete S.ui.hr; else S.ui.hr = +el.dataset.v; S.ui.bl = -S.off; location.hash = 'pfad'; break;
+    case 'bear': S.bn = (S.bn||0)+1; break;
+    case 'hr': if (el.dataset.v==='') delete S.ui.hr; else S.ui.hr = +el.dataset.v; S.bn = 0; location.hash = 'pfad'; break;
     case 'day': daySheet(+el.dataset.o); return;
     case 'wk': S.ui.wk = Math.min(0,(S.ui.wk||0)+ +el.dataset.v); break;
     case 'kset': kcalSheet(); return;
@@ -1458,8 +1546,14 @@ function start(d){
     if (S.sample) { S = sample(); S.off = 0; } else { const t = S.days[dkey(S.off)]; if (t && fresh(t)) delete t.lv; }
   }
   if (kOn() && !S.wt) S.wt = {[Object.keys(S.days).sort()[0] || dkey(S.off)]: S.body.w};
+  S.bn = (S.bn||0)+1;   // bei jedem Öffnen der nächste Spruch
   route(); render();
 }
+// Auch beim Zurückkommen in die App: nur den Bären austauschen, damit angefangene Eingaben stehen bleiben
+document.addEventListener('visibilitychange', () => {
+  const el = document.hidden || !S || !today() || S.dk!==dkey(S.off) ? null : $('#view .bear'); if (!el) return;   // nach Mitternacht erst den Tageswechsel abwarten
+  S.bn = (S.bn||0)+1; const b = bearSay(today()); el.className = 'bear m'+b.m; el.querySelector('.say').innerHTML = b.t; save();
+});
 hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 }
