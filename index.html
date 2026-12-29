@@ -334,7 +334,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '30.12.2026, 00:33';
+const LIVE = true, VERS = '30.12.2026, 00:36';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -414,25 +414,26 @@ const firstLv = () => Math.min(...Object.keys(S.days).filter(k=>S.days[k].lv).ma
 function prog(upto){
   let lv = 1, run = 0, earned = 0;
   for (let o = firstLv(); o <= upto; o++) {
-    if (dayOk(S.days[dkey(o)])) { run++; if (run%7===0) { earned++; if (lv<MAXLV) { lv++; run = 0; } } }
-    else if (!hasJk(o)) run = 0;
+    if (counts(o)) { run++; if (run%7===0) { earned++; if (lv<MAXLV) { lv++; run = 0; } } }
+    else run = 0;
   }
   return {lv, run, earned};
 }
-/* Joker: 7 geschaffte Tage bringen einen. Er deckt einen ganzen Tag ab: Die Serie hält, der Tag selbst zählt aber nicht zu den 7. */
+/* Joker: 7 geschaffte Tage bringen einen. Er macht einen Tag frei, und der zählt wie ein geschaffter Tag: für die Serie und für die 7 Tage. Punkte gibt es nur für erledigte Aufgaben. */
 const hasJk = o => !!S.jk?.[dkey(o)];
+const counts = o => dayOk(S.days[dkey(o)]) || hasJk(o);
 const jkLeft = () => prog(S.off).earned - Object.keys(S.jk||{}).length;
 // Verpasste Tage direkt vor heute, die sich mit den vorhandenen Jokern noch retten lassen
 function jkGap(){
   const gap = [], fl = firstLv(); let o = S.off-1;
-  while (o >= fl && !dayOk(S.days[dkey(o)]) && !hasJk(o)) gap.push(o--);
+  while (o >= fl && !counts(o)) gap.push(o--);
   const run = serie(o);
   return gap.length && run && jkLeft() >= gap.length && S.jkno !== dkey(S.off) ? {gap, run} : null;
 }
 const weekStart = off => { const d = dateAt(off); return off - ((d.getDay()+6)%7); };
 const weekPts = ws => { let s = 0; for (let o = ws; o < ws+7 && o <= S.off; o++) s += Math.round(dayPts(S.days[dkey(o)])); return s; };
-const serie = o => { let s = 0; while (dayOk(S.days[dkey(o)]) || hasJk(o)) { if (dayOk(S.days[dkey(o)])) s++; o--; } return s; };
-const streak = () => serie(dayOk(today()) ? S.off : S.off-1);
+const serie = o => { let s = 0; while (counts(o)) { s++; o--; } return s; };
+const streak = () => serie(counts(S.off) ? S.off : S.off-1);
 const mk = (ex,lv) => ({ex, goal:ex==='kcal' ? 1 : ex==='steps' ? stepGoal(S.off) : ZIEL[lv][ex], v:0, done:0, rev:false, fin:false});
 // Noch keine Übung angefangen? Dann darf der Tag neu geplant werden
 const fresh = day => day.tasks.every(t => EVE[t.ex] || (!t.fin && !t.done));
@@ -572,7 +573,7 @@ function nodeHTML(o, num){
   if (isT) {
     const n = day.tasks.length, jk = hasJk(o), fins = day.tasks.filter(t=>t.fin).length;
     if (dayOk(day)) { cls = 'done'; inner = ICO.check; sub = `<b>Tag ${num} geschafft</b><br>100 Punkte`; }
-    else if (jk) { cls = 'again'; inner = ICO.joker; sub = `<b>Heute Joker</b><br>Deine Serie bleibt`; }
+    else if (jk) { cls = 'again'; inner = ICO.joker; sub = `<b>Heute · Tag ${num} von 7</b><br>Joker eingesetzt`; }
     else if (dayDone(day)) { cls = 'again'; inner = ICO.again; sub = `<b>Tag ${num} noch nicht geschafft</b><br>Antippen und nachholen`; }
     else {
       cls = 'now'; inner = ICO.play;
@@ -583,7 +584,7 @@ function nodeHTML(o, num){
     return `<div class="pn cur" style="--x:${X}">${bubble}<div class="ring">${ringSVG(day)}${btn}</div><span class="lb">${sub}</span></div>`;
   }
   if (o < S.off) {
-    if (hasJk(o)) { cls = 'jk'; inner = ICO.joker; sub = lbl+'<br>Joker eingesetzt'; }
+    if (hasJk(o)) { cls = 'jk'; inner = ICO.joker; sub = nr+lbl+' · Joker'; }
     else if (!day) { cls = 'miss'; inner = ICO.dash; sub = lbl+'<br>ausgelassen'; }
     else if (dayOk(day)) { cls = 'done'; inner = ICO.check; }
     else { cls = 'part'; inner = `<b>${Math.round(dayPts(day))}</b>`; sub = lbl+(day.tasks.every(tOk)?'<br>Eintrag fehlte':'<br>nicht geschafft'); }
@@ -599,16 +600,16 @@ function pathHTML(){
   if (from < fl) html += `<div class="unit glass"><h2>Vorher</h2><span>Zählt nicht für dein Level</span></div>`;
   for (let o = from; o < fl; o++) html += nodeHTML(o);
   for (let o = fl; o <= S.off; o++) {
-    const d = S.days[dkey(o)], isT = o===S.off, ok = dayOk(d);
+    const d = S.days[dkey(o)], isT = o===S.off, ok = counts(o);
     if (o >= from) {
       if ((need && (isT || ok)) || o===Math.max(from,fl)) { html += head(lv,again); need = false; }
       html += nodeHTML(o, run%7+1);
     }
     if (ok) { run++; if (run===7 && lv<MAXLV) { lv++; run = 0; need = true; again = false; } }
-    else if (!isT && !hasJk(o)) { run = 0; need = true; again = true; }
+    else if (!isT) { run = 0; need = true; again = true; }
   }
   // Ausblick: der Rest dieses Levels und das nächste Level
-  let o = S.off+1, k = (dayOk(today()) || hasJk(S.off) ? run : run+1)%7 + 1;
+  let o = S.off+1, k = (counts(S.off) ? run : run+1)%7 + 1;
   if (need) html += head(lv,false,true);
   else if (k===1 && lv<MAXLV) { lv++; html += head(lv,false,true); }
   for (; k <= 7; k++) html += nodeHTML(o++, k);
@@ -884,19 +885,19 @@ function kcalCard(day){
 }
 
 function levelCard(day){
-  const pre = prog(S.off-1), lv = day.lv, ok = dayOk(day), max = lv>=MAXLV, base = max ? pre.run%7 : pre.run, cnt = base+(ok?1:0), left = 7-cnt, p = Math.round(dayPts(day)), any = p>0 || day.tasks.some(t=>t.fin) || day.kcal!=null || day.steps!=null;
-  const dots = Array.from({length:7},(_,j)=>`<span class="${j<cnt?'d':j===base&&!ok?'c':''}">${j<cnt?ICO.check:j+1}</span>`).join('');
+  const pre = prog(S.off-1), lv = day.lv, ok = dayOk(day), max = lv>=MAXLV, base = max ? pre.run%7 : pre.run, cnt = base+(counts(S.off)?1:0), left = 7-cnt, p = Math.round(dayPts(day)), any = p>0 || day.tasks.some(t=>t.fin) || day.kcal!=null || day.steps!=null;
+  const dots = Array.from({length:7},(_,j)=>`<span class="${j<cnt?'d':j===cnt&&cnt===base?'c':''}">${j<cnt?ICO.check:j+1}</span>`).join('');
   const txt = max ? (left ? `Höchstes Level. Noch ${left} ${left===1?'Tag':'Tage'} bis zur vollen Woche.` : 'Eine volle Woche auf dem höchsten Level. Stark!')
     : left===0 ? `Alle 7 Tage geschafft. Ab morgen bist du in Level ${lv+1}.`
     : `Noch ${left} ${left===1?'geschaffter Tag':'geschaffte Tage am Stück'} bis Level ${lv+1}.`;
   const jk = hasJk(S.off), jn = jkLeft(), gap = jkGap(), J = n => n===1 ? '1 Joker' : n+' Joker';
   const jrow = gap ? `<div class="prop glass"><b>${gap.gap.length===1?'Gestern nicht geschafft':`${gap.gap.length} Tage nicht geschafft`}</b><p class="mut">Mit ${gap.gap.length===1?'einem Joker':gap.gap.length+' Jokern'} bleibt deine Serie von ${gap.run} ${gap.run===1?'Tag':'Tagen'} erhalten. Das geht nur noch heute.</p><div class="row"><button class="btn sm" data-a="jkgap">Joker einsetzen</button><button class="btn gl sm" data-a="jkno">Neu anfangen</button></div></div>`
-    : `<div class="jrow${jn||jk?' on':''}">${ICO.joker}<span><b>${jk?'Joker-Tag':jn?J(jn):'Kein Joker'}</b><small>${jk?'Heute ist frei, deine Serie bleibt.':jn?(jn===1?'Damit kaufst du dich einen Tag frei.':'Jeder kauft dich einen Tag frei.'):'Nach 7 geschafften Tagen am Stück bekommst du einen.'}</small></span>${jk?'<button class="btn gl sm" data-a="jkback">Zurücknehmen</button>':jn&&!ok&&streak()?'<button class="btn gl sm" data-a="jk">Einsetzen</button>':''}</div>`;
+    : `<div class="jrow${jn||jk?' on':''}">${ICO.joker}<span><b>${jk?'Joker-Tag':jn?J(jn):'Kein Joker'}</b><small>${jk?'Heute hast du frei. Der Tag zählt trotzdem.':jn?(jn===1?'Damit kaufst du dich einen Tag frei.':'Jeder kauft dich einen Tag frei.'):'Nach 7 geschafften Tagen am Stück bekommst du einen.'}</small></span>${jk?'<button class="btn gl sm" data-a="jkback">Zurücknehmen</button>':jn&&!ok&&streak()?'<button class="btn gl sm" data-a="jk">Einsetzen</button>':''}</div>`;
   const rows = day.tasks.map((t,i)=>{ const st = tOk(t) ? 'ok' : t.fin ? 'no' : ''; return `<button class="trow ${st}" data-a="task" data-i="${i}"><i>${st==='ok'?ICO.check:i+1}</i><span>${t.ex==='steps'?fmt(t.goal)+' Schritte':EVE[t.ex]?tName(t,day):bearEx({...t,done:0})}</span><small>${st==='ok'?'geschafft':st==='no'?'nachholen':'offen'}</small></button>`; }).join('')
     + (day.in && !kT(day) ? `<button class="trow ${noLog(day)?'':'ok'}" data-a="log"><i>${noLog(day)?'+':ICO.check}</i><span>Kalorien und Schritte</span><small>${noLog(day)?'eintragen':'eingetragen'}</small></button>` : '');
   return `<div class="card glass"><div class="lvh"><h2 class="lvbig">Level <span class="gt">${lv}</span></h2><span class="lvb glass"><span class="gt">${amount(lv)} am Tag</span></span></div>
     <div class="dots" role="img" aria-label="${cnt} von 7 Tagen am Stück geschafft">${dots}</div>
-    <p class="mut">${jk ? `Heute ist dein Joker-Tag. Du bleibst bei ${cnt} von 7 Tagen, morgen geht es weiter.` : txt}</p>
+    <p class="mut">${txt}</p>
     ${jrow}
     <div class="trows">${rows}</div>
     ${dayDone(day)?'':`<button class="btn full${jk?' gl':''}" data-a="node" data-o="${S.off}">${jk?'Trotzdem Aufgaben machen':goTxt(day)}</button>`}
@@ -1007,7 +1008,7 @@ function finishHTML(){
   const cnt = up ? 7 : (day.lv>=MAXLV ? (now.run-1)%7+1 : now.run);
   const list = `<div class="dl glass">${day.tasks.map(t=>`<div><span>${tName(t,day)}${tOk(t)?'':' <span class="mut">· nicht geschafft</span>'}</span><span>${tVal(t,day)} · <b>${Math.round(100/n*pctOf(t))} P</b></span></div>`).join('')}</div>`;
   if (!ok) return `<div class="lb2"><div class="stage">${bearHTML(day)}
-    <h1>Noch nicht geschafft</h1><p class="mut">Du hast heute ${p} von 100 Punkten. Für dein Level zählt der Tag erst, wenn du jede Aufgabe ganz schaffst. Bis Mitternacht kannst du nachholen${jkLeft()>0&&streak()?' oder einen Joker einsetzen':''}.</p>${list}</div></div>
+    <h1>${hasJk(S.off)?'Joker-Tag':'Noch nicht geschafft'}</h1><p class="mut">Du hast heute ${p} von 100 Punkten. ${hasJk(S.off)?'Durch deinen Joker zählt der Tag trotzdem voll. Schaffst du noch alle Aufgaben, bekommst du ihn zurück.':`Für dein Level zählt der Tag erst, wenn du jede Aufgabe ganz schaffst. Bis Mitternacht kannst du nachholen${jkLeft()>0&&streak()?' oder einen Joker einsetzen':''}.`}</p>${list}</div></div>
     <footer class="lf glass"><div class="in" style="gap:8px">${redoBtns(day)}${jkLeft()>0&&streak()&&!hasJk(S.off)?'<button class="btn gl full" data-a="jk">Joker für heute einsetzen</button>':''}<button class="link" data-a="lclose">Zurück zu „Heute“</button></div></footer>`;
   const nl = now.lv;
   return `<div class="lb2"><div class="stage">
@@ -1083,7 +1084,7 @@ function zieleHTML(){
   return `<div class="stack">
     ${kc}
     ${weightProfile()}
-    <div class="card glass"><h2>Deine Level</h2><p class="mut">Du startest mit einer Aufgabe am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level kommt eine Aufgabe dazu. Welche das sind, siehst du erst am Tag selbst.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen am Stück bekommst du einen Joker. Damit kaufst du dich einen Tag frei und musst nichts machen. Danach geht es normal weiter. Jeder Joker gilt nur einmal.</small></span></div><div class="ladder">${ladder}</div></div>
+    <div class="card glass"><h2>Deine Level</h2><p class="mut">Du startest mit einer Aufgabe am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level kommt eine Aufgabe dazu. Welche das sind, siehst du erst am Tag selbst.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen am Stück bekommst du einen Joker. Damit kaufst du dich einen Tag frei und musst nichts machen. Der Tag zählt trotzdem voll, deine Serie läuft weiter. Jeder Joker gilt nur einmal.</small></span></div><div class="ladder">${ladder}</div></div>
     ${LIVE?liveHTML():demoHTML()}
   </div>`;
 }
@@ -1100,7 +1101,7 @@ const liveHTML = () => `${installHint(1)}<div class="card glass"><h2>Deine Daten
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b=>b.toString(16).padStart(2,'0')).join('');
 const sum4 = t => { let h = 7; for (const c of t) h = (h*31 + c.charCodeAt(0)) % 1679616; return h.toString(36).padStart(4,'0'); };
 const CDAYS = 21; // so viele Tage stecken im Code
-const myWd = () => prog(S.off-1).run%7 + (dayOk(today())?1:0);
+const myWd = () => prog(S.off-1).run%7 + (counts(S.off)?1:0);
 const myRec = () => { const a = 1-CDAYS; return {n:S.me.n, l:today().lv, w:myWd(), t:Date.now(), s:dkey(a), p:Array.from({length:CDAYS},(_,j)=>Math.round(dayPts(S.days[dkey(a+j)])))}; };
 function myCode(){
   const d = {v:1, i:S.me.id, ...myRec()};
@@ -1223,7 +1224,7 @@ const TAG1 = LIVE ? 'Alles löschen und neu beginnen' : 'Bei Tag 1 neu beginnen'
 const GROUP = [{n:'Mia', p:298, wl:2, wd:3},{n:'Jonas', p:276, wl:3, wd:5},{n:'Sevgi', p:312, wl:3, wd:2},{n:'Paul', p:205, wl:1, wd:6}];
 let gtab = 'punkte';
 function gruppeHTML(){
-  const me = {n:'Du', p:weekPts(weekStart(S.off)), wl:today().lv, wd:prog(S.off-1).run%7+(dayOk(today())?1:0), me:1};
+  const me = {n:'Du', p:weekPts(weekStart(S.off)), wl:today().lv, wd:myWd(), me:1};
   const byLv = gtab==='level', val = m => byLv ? m.wl*10+m.wd : m.p;
   const all = (LIVE ? peers().map(q=>({n:q.n, p:peerWeek(q,weekStart(S.off)), wl:q.l, wd:q.w, st:q.t, id:q.id})) : GROUP).concat(me).sort((a,b)=>val(b)-val(a)), top = Math.max(...all.map(val),1);
   const lb = all.map((m,r)=>`<div class="lrow${m.me?' me':''}"><span class="av">${esc([...m.n][0])}</span><div><b>${r+1}. ${esc(m.n)}</b><br><span class="mut" style="font-size:13px">${byLv?`${m.wd} von 7 Tagen am Stück`:`Level ${m.wl}`}${m.st?`<br>Stand: ${stand(m.st)}`:''}</span></div><b>${byLv?'Level '+m.wl:m.p}</b><div class="lbar"><i style="width:${val(m)/top*100}%"></i></div></div>`).join('');
@@ -1246,11 +1247,11 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = fals
 function daySheet(o){
   const day = S.days[dkey(o)], d = dateAt(o).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const jk = hasJk(o);
-  if (!day && jk) { openSheet(`<h2>${d}</h2><p>An diesem Tag hast du einen Joker eingesetzt. Deine Serie ist geblieben, der Tag selbst zählt nicht zu den 7.</p><button class="btn gl" data-a="close">Schließen</button>`); return; }
+  if (!day && jk) { openSheet(`<h2>${d}</h2><p>An diesem Tag hast du einen Joker eingesetzt. Er zählt als voller Tag, deine Serie läuft weiter.</p><button class="btn gl" data-a="close">Schließen</button>`); return; }
   if (!day) { openSheet(`<h2>${d}</h2><p>An diesem Tag wurde nichts erledigt. Verpasste Tage lassen sich nicht nachholen. Ohne Joker beginnt die Zählung der 7 Tage danach neu, dein Level bleibt.</p><button class="btn gl" data-a="close">Schließen</button>`); return; }
   const n = day.tasks.length, isT = o===S.off;
   openSheet(`<h2>${d}</h2><p><b class="gt" style="font-size:40px">${Math.round(dayPts(day))}</b> <span class="mut">von 100 Punkten</span></p>
-    ${day.lv?`<p class="mut">Level ${day.lv}: ${dayOk(day)?'Der Tag zählt.':jk?'Joker eingesetzt. Deine Serie bleibt, der Tag selbst zählt nicht zu den 7.':isT?(noLog(day)?'Der Tag zählt erst, wenn auch Kalorien und Schritte eingetragen sind. Das geht bis Mitternacht.':'Der Tag zählt noch nicht. Bis Mitternacht kannst du nachholen.'):(noLog(day)?'Kalorien oder Schritte haben gefehlt. ':'')+'Der Tag hat nicht gezählt, die 7 Tage haben neu begonnen.'}</p>`:''}
+    ${day.lv?`<p class="mut">Level ${day.lv}: ${dayOk(day)?'Der Tag zählt.':jk?'Joker eingesetzt. Der Tag zählt voll, deine Serie läuft weiter.':isT?(noLog(day)?'Der Tag zählt erst, wenn auch Kalorien und Schritte eingetragen sind. Das geht bis Mitternacht.':'Der Tag zählt noch nicht. Bis Mitternacht kannst du nachholen.'):(noLog(day)?'Kalorien oder Schritte haben gefehlt. ':'')+'Der Tag hat nicht gezählt, die 7 Tage haben neu begonnen.'}</p>`:''}
     <div class="dl glass">${day.tasks.map(t=>`<div><span>${tName(t,day)}</span><span>${tVal(t,day)} · <b>${Math.round(100/n*pctOf(t))} P</b></span></div>`).join('')}</div>
     ${day.kcal!=null && kOn() ? dayReport(day) || balRows(dayBal(day),day.kcal) : ''}
     ${isT?redoBtns(day):''}
@@ -1297,8 +1298,8 @@ function act(a,el){
   switch (a) {
     case 'tab': if (location.hash.slice(1)===el.dataset.v) return; location.hash = el.dataset.v; return;
     case 'node': { const o = +el.dataset.o; if (o===S.off && !dayDone(day)) { S.ui.lesson = true; S.ui.fin = false; delete S.ui.idx; } else if (o<=S.off) { daySheet(o); return; } else { toast('Dieser Tag ist noch gesperrt. Er öffnet sich an seinem Datum.'); return; } break; }
-    case 'jk': openSheet(`<div class="jbig glass">${ICO.joker}</div><div class="center"><h2>Joker für heute einsetzen?</h2><p class="mut">Du kaufst dich für heute frei und musst nichts machen. Deine Serie von ${streak()} ${streak()===1?'Tag':'Tagen'} bleibt, morgen geht es normal weiter. Der freie Tag zählt nicht zu deinen 7 Tagen.</p></div><button class="btn full" data-a="jkyes">Joker einsetzen</button><button class="link" data-a="close">Abbrechen</button>`); return;
-    case 'jkyes': if (jkLeft() < 1) return; S.jk = {...S.jk, [dkey(S.off)]:1}; S.ui = {}; tm = {}; closeSheet(); toast('Joker eingesetzt. Deine Serie bleibt.'); break;
+    case 'jk': openSheet(`<div class="jbig glass">${ICO.joker}</div><div class="center"><h2>Joker für heute einsetzen?</h2><p class="mut">Du kaufst dich für heute frei und musst nichts machen. Der Tag zählt trotzdem voll, und morgen geht deine Serie ganz normal weiter.</p></div><button class="btn full" data-a="jkyes">Joker einsetzen</button><button class="link" data-a="close">Abbrechen</button>`); return;
+    case 'jkyes': if (jkLeft() < 1) return; S.jk = {...S.jk, [dkey(S.off)]:1}; S.ui = {}; tm = {}; closeSheet(); toast('Joker eingesetzt. Heute hast du frei.'); break;
     case 'jkback': delete S.jk[dkey(S.off)]; toast('Joker zurückgenommen.'); break;
     case 'jkgap': { const g = jkGap(); if (!g) return; S.jk = {...S.jk}; g.gap.forEach(o => S.jk[dkey(o)] = 1); if (fresh(day)) delete day.lv; toast('Gerettet. Deine Serie geht weiter.'); break; }
     case 'jkno': S.jkno = dkey(S.off); break;
