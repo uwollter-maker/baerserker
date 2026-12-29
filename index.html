@@ -259,7 +259,6 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .seg button{border:0;background:none;min-height:46px;border-radius:999px;font-weight:700;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--grad);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.3)}
 .sheet .center{text-align:center;display:grid;gap:6px}
-.hrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.hrow .btn{min-height:60px;padding:8px 14px;border-radius:22px;font-size:15px;line-height:1.25;display:flex;align-items:center;gap:10px;text-align:left}.hrow b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:13px}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fl{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .fl input,.fl select{width:100%;color:var(--ink);text-align:left;font-size:17px}
@@ -336,7 +335,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '30.12.2026, 00:14';
+const LIVE = true, VERS = '30.12.2026, 00:21';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -618,37 +617,9 @@ function pathHTML(){
   return html;
 }
 
-/* Apple Health: Eine Web-App darf Health nicht selbst lesen. Ein Kurzbefehl auf dem iPhone legt die Tageswerte als Text
-   in die Zwischenablage („Kalorien: 1890,4 kcal“ und „Schritte: 8500“), hier werden sie ins Formular übernommen. */
-function hNum(t, max){
-  const x = t.replace(/[\s\u00a0\u202f]/g,''), d = x.lastIndexOf('.'), c = x.lastIndexOf(',');
-  const dec = i => parseFloat(x.slice(0,i).replace(/[.,]/g,'')+'.'+x.slice(i+1)), all = parseFloat(x.replace(/[.,]/g,''));
-  if (d>=0 && c>=0) return dec(Math.max(d,c));
-  const i = Math.max(d,c); if (i<0) return all;
-  // Nur eine Sorte Trennzeichen: „1.890“ sind Tausender, „1890,125“ ist ein Komma
-  if (x.split(/[.,]/).length>2 || (i<=3 && x.length-i-1===3 && !/^0/.test(x) && all<=max)) return all;
-  return dec(i);
-}
-function readHealth(txt){
-  const get = (name,max) => { const m = new RegExp(name+'[ \\t\\u00a0:=]*(\\d(?:[\\d.,\\u00a0\\u202f ]*\\d)?)[ \\u00a0]*(kj)?','i').exec(String(txt)); if (!m) return null;
-    const v = Math.round(hNum(m[1],max)/(m[2]?4.184:1)); return v>0 && v<=max ? v : null; };
-  return {kcal:get('kalorien',15000), steps:get('schritte',100000)};
-}
-function fillHealth(txt, p){
-  const h = readHealth(txt), k = $(`#${p}kcal-in`), st = $(`#${p}sd-in`); if (!k || !st) return '';
-  if (h.kcal==null && h.steps==null) return /kalorien|schritte/i.test(txt) ? 'Der Kurzbefehl hat keine Werte geliefert. Prüf in Apple Health, ob für heute schon etwas da ist.' : 'In der Zwischenablage liegt nichts vom Kurzbefehl. Tippe zuerst auf „Kurzbefehl starten“.';
-  if (h.kcal!=null) k.value = h.kcal; if (h.steps!=null) st.value = h.steps;
-  kLive(k);
-  toast(h.kcal==null ? 'Schritte übernommen. Kalorien fehlen noch in Apple Health.' : h.steps==null ? 'Kalorien übernommen. Schritte fehlen noch in Apple Health.' : `Übernommen: ${fmt(h.kcal)} kcal und ${fmt(h.steps)} Schritte. Prüf kurz, ob das stimmt.`);
-  return '';
-}
-/* Startet den Kurzbefehl in der App „Kurzbefehle“. Er muss dort genau so heißen. Zurück geht es nur von Hand: Ein Link zurück würde Safari öffnen. */
-const runShortcut = () => { location.href = 'shortcuts://run-shortcut?name='+encodeURIComponent('Bärserker'); };
-const healthSheet = p => openSheet(`<h2>Aus Apple Health einfügen</h2><p class="mut">Halte den Finger auf das Feld und tippe auf „Einsetzen“.</p><textarea id="h-in" rows="4" aria-label="Text vom Kurzbefehl"></textarea><p id="h-err" class="oerr" role="alert" hidden></p><button class="btn" data-a="hadd" data-p="${p}">Übernehmen</button><button class="link" data-a="close">Abbrechen</button>`);
-
 function kcalForm(day, p){
   const b = S.body, n = stepsOf(day), did = day.tasks.filter(t=>METS[t.ex]&&t.done>0);
-  return `${isIOS()?`<div class="hrow"><button class="btn gl" data-a="hrun"><b>1</b><span>Kurzbefehl starten</span></button><button class="btn gl" data-a="hin" data-p="${p}"><b>2</b><span>Aus Apple Health einfügen</span></button></div>`:''}<div class="fgrid"><label class="fl" style="grid-column:1/-1">Gegessen (kcal)<input id="${p}kcal-in" type="number" inputmode="numeric" min="0" step="1" value="${day.kcal??''}" placeholder="z. B. 2.000"></label>
+  return `<div class="fgrid"><label class="fl" style="grid-column:1/-1">Gegessen (kcal)<input id="${p}kcal-in" type="number" inputmode="numeric" min="0" step="1" value="${day.kcal??''}" placeholder="z. B. 2.000"></label>
       <label class="fl" style="grid-column:1/-1">Schritte heute<input id="${p}sd-in" type="number" inputmode="numeric" min="0" step="1" value="${n??''}" placeholder="z. B. 8.500"></label></div>
       <p class="mut" style="font-size:13px"><span id="${p}live">${liveTxt(day,n,dayEx(day,b,n))}</span>${did.length?`Deine Übungen sind schon eingerechnet: ${und(did.map(t=>`${tVal(t,day).split(' / ')[0]}${t.ex==='plank'?' s':''} ${vname(t.ex,t.v)} (${kcalTxt(exKcal(t,b,n))})`))}.`:'Deine Übungen rechnet die App von selbst ein, sobald du sie geschafft hast.'}</p>
       <button class="btn full" data-a="kin" data-p="${p}">Tag berechnen</button>`;
@@ -1406,17 +1377,6 @@ function act(a,el){
       }
       break;
     }
-    case 'hrun':
-      $('#toast').hidden = true;   // sonst verdeckt die Meldung „Tippe zuerst …“ den Knopf im Fenster
-      if (S.hs) { runShortcut(); return; }
-      openSheet(`<h2>Kurzbefehl starten</h2><p>Bärserker öffnet jetzt die App Kurzbefehle und startet dort deinen Kurzbefehl. Er muss genau <b>Bärserker</b> heißen.</p><p>Geh danach zurück zu Bärserker und tippe auf <b>Aus Apple Health einfügen</b>.</p><button class="btn" data-a="hgo">Jetzt starten</button><button class="link" data-a="close">Abbrechen</button>`); return;
-    case 'hgo': S.hs = true; save(); closeSheet(); runShortcut(); return;
-    case 'hin': {
-      const p = el.dataset.p || '';
-      if (!navigator.clipboard?.readText) { healthSheet(p); return; }
-      navigator.clipboard.readText().then(x => { const er = fillHealth(x,p); if (er) toast(er); }, () => healthSheet(p)); return;
-    }
-    case 'hadd': { const er = fillHealth($('#h-in').value, el.dataset.p || ''); if (er) { const x = $('#h-err'); x.textContent = er; x.hidden = false; return; } closeSheet(); return; }
     case 'kedit': S.ui.kedit = true; break;
     case 'wedit': S.ui.wedit = true; break;
     case 'wsave': {
