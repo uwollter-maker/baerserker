@@ -336,9 +336,9 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '30.12.2026, 00:01';
+const LIVE = true, VERS = '30.12.2026, 00:14';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
-const SYNC = '';
+const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
