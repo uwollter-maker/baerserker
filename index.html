@@ -221,6 +221,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .bear.m4 img{animation:bear 1.8s ease-in-out infinite}
 .bear.m5 img{animation:bear .9s ease-in-out infinite}
 .say{position:relative;border-radius:22px;padding:14px 16px;font-size:15px;line-height:1.4;font-weight:600}
+.say.lg{font-size:13.5px;line-height:1.35;padding:11px 13px}.say.xl{font-size:12.5px;line-height:1.3}
 .m3 .say,.m4 .say,.m5 .say{border-color:var(--a1);font-weight:700}
 @keyframes bear{0%,60%,100%{transform:none}70%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}90%{transform:rotate(-1deg)}}
 .stage .bear{margin-bottom:0;border-bottom:1px solid var(--stroke)}
@@ -339,7 +340,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Contest (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '29.12.2026, 23:49';
+const LIVE = true, VERS = '29.12.2026, 23:50';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
@@ -758,7 +759,7 @@ const BEAR_T = [
    (x,t,k,N)=>`${N}, du lässt es echt bis zum letzten Drücker kommen, du dämlicher Vollhorst! ${x}, verdammte Scheiße!`,
    x=>`Ich sitz schon im Auto, du Pissnelke! ${x}, oder ich hupe die ganze Straße wach!`,
    (x,t,k,N)=>`${t}, ${N}, und du liegst schon wieder rum, du nutzloser Sack! ${x}!`,
-   x=>`Was für eine erbärmliche Vorstellung, du Totalversager! ${x}, oder du brauchst mir morgen nicht mehr unter die Augen zu treten!`,
+   x=>`Was für eine erbärmliche Vorstellung, du Totalversager! ${x}, oder lass dich morgen nicht mehr blicken!`,
    x=>`Letzte Chance, du Wichser! ${x}, und zwar jetzt, verdammte Scheiße!`,
    (x,t,k,N)=>`Morgen früh schaust du in den Spiegel und siehst einen Drückeberger, ${N}! ${x}, du Arschgeige!`,
    x=>`Verfickte Scheiße, wie faul kann man sein? ${x}, du Drecksack, und keine Widerrede!`]
@@ -793,11 +794,12 @@ function bearSay(day){
   if (!ex.length && !open.length) return {m:0, t:'Übung erledigt, stark! Jetzt noch Essen und Schritte eintragen, sonst zählt der Tag nicht. Zwei Zahlen, das kriegst sogar du hin, du Pfosten!'};
   if (!ex.length) return {m:0, t:open.some(t=>!t.fin) ? 'Übungen erledigt, stark! Trag abends noch Essen und Schritte ein. Und wehe, du vergisst es, du Schussel!' : 'Deine Übungen sitzen. Der Rest hat heute nicht ganz gepasst, morgen ist ein neuer Tag.'};
   const m = bearLv(), left = 24-bearHour();
-  const x = und(ex.map(bearEx)), L = (bearHour()<5 ? BEAR_N : BEAR_T[m]).map(f => f(x, left<=1 ? 'Keine Stunde mehr' : `Noch ${left} Stunden`, ex.length, N));
+  const x = ex.length>2 ? ex.length+' Übungen' : und(ex.map(bearEx)), L = (bearHour()<5 ? BEAR_N : BEAR_T[m]).map(f => f(x, left<=1 ? 'Keine Stunde mehr' : `Noch ${left} Stunden`, ex.length, N));
   bearNow(x,N).forEach((t,i) => L.splice(1+i*5, 0, t));   // zwischen die festen Sprüche mischen
   return {m:m+1, t:pick(L)};
 }
-const bearHTML = day => { const b = bearSay(day); return `<div class="bear m${b.m}"><button data-a="bear" aria-label="Der Bär sagt noch etwas"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"></button><p class="say glass" aria-live="polite">${b.t}</p></div>`; };
+const lang = t => t.length>120 ? ' lg xl' : t.length>85 ? ' lg' : '';
+const bearHTML = day => { const b = bearSay(day); return `<div class="bear m${b.m}"><button data-a="bear" aria-label="Der Bär sagt noch etwas"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="374" height="760"></button><p class="say glass${lang(b.t)}" aria-live="polite">${b.t}</p></div>`; };
 
 /* ---------- Gewicht ---------- */
 // S.wt: ein Gewicht je Tag. Das Gewicht aus dem Profil ist der erste Eintrag.
@@ -1552,7 +1554,7 @@ function start(d){
 // Auch beim Zurückkommen in die App: nur den Bären austauschen, damit angefangene Eingaben stehen bleiben
 document.addEventListener('visibilitychange', () => {
   const el = document.hidden || !S || !today() || S.dk!==dkey(S.off) ? null : $('#view .bear'); if (!el) return;   // nach Mitternacht erst den Tageswechsel abwarten
-  S.bn = (S.bn||0)+1; const b = bearSay(today()); el.className = 'bear m'+b.m; el.querySelector('.say').innerHTML = b.t; save();
+  S.bn = (S.bn||0)+1; const b = bearSay(today()); el.className = 'bear m'+b.m; const y = el.querySelector('.say'); y.className = 'say glass'+lang(b.t); y.innerHTML = b.t; save();
 });
 hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
