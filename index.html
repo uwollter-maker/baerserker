@@ -240,7 +240,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .wbars small{font-size:13px;line-height:28px;font-weight:600}
 .wbars [aria-current] small{color:var(--ink);font-weight:800}
 
-/* Profil & Gruppe */
+/* Profil & Wettkampf */
 .stack{display:grid;gap:14px}
 .lrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--stroke)}
 .lrow:first-of-type{border-top:0}
@@ -250,10 +250,6 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .lbar i{display:block;height:100%;border-radius:99px;background:light-dark(rgb(60 35 28/.35),rgb(255 255 255/.4))}
 .me .lbar i{background:var(--grad)}
 .lrow>b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
-.fr .bar{grid-column:1/-1;height:12px}
-.fr .bar i{float:left;border-radius:0}
-.fr .bar i.x{background:repeating-linear-gradient(45deg,var(--a2) 0 5px,transparent 5px 10px);opacity:.6}
 .fr>b{font-size:20px;font-weight:800}
 
 /* Level */
@@ -320,7 +316,7 @@ textarea{width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--
 <nav class="tabbar glass" id="tabs" aria-label="Bereiche">
   <button data-a="tab" data-v="pfad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M9 15.2l2.2 2.1 3.8-4"/></svg>Heute</button>
   <button data-a="tab" data-v="ziele"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Profil</button>
-  <button data-a="tab" data-v="gruppe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg>Gruppe</button>
+  <button data-a="tab" data-v="gruppe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg>Wettkampf</button>
 </nav>
 <div id="lesson" class="ov" hidden></div>
 <div id="ob" class="ov" hidden></div>
@@ -339,8 +335,10 @@ const EX = {
   run:{n:'Kurzer Lauf',g:'cardio',k:'min',v:['Lockerer Lauf','Gehen und Laufen im Wechsel'],tip:'So locker, dass du dich nebenbei unterhalten könntest.'},
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
-// true: echte App für den Contest (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '29.12.2026, 23:50';
+// true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
+const LIVE = true, VERS = '30.12.2026, 00:01';
+// Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
+const SYNC = '';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
@@ -550,7 +548,7 @@ function finishHold(i,full){
 /* ---------- Kopf ---------- */
 function headHTML(){
   const ds = dateAt(S.off).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}).replace('.','');
-  const title = view==='pfad' ? 'Heute' : view==='ziele' ? 'Dein Profil' : 'Gruppe';
+  const title = view==='pfad' ? 'Heute' : view==='ziele' ? 'Dein Profil' : 'Wettkampf';
   return `<div><small><b class="gt">Bärserker</b> · ${ds}</small><h1>${title}</h1></div>
     <div class="pills"><span class="pill glass" title="Geschaffte Tage in Folge">${ICO.flame}${streak()}</span><span class="pill glass" title="Punkte diese Woche">${ICO.star}${weekPts(weekStart(S.off))}</span></div>`;
 }
@@ -689,7 +687,7 @@ function dayReport(day){
 }
 
 /* ---------- Maskottchen ---------- */
-// Der Bär beleidigt persönlich, von morgens (m1) bis nachts (m5) immer schlimmer. Ziel sind Faulheit, Ausreden, Serie und Contest, nie Körper, Gewicht oder wie viel jemand isst.
+// Der Bär beleidigt persönlich, von morgens (m1) bis nachts (m5) immer schlimmer. Ziel sind Faulheit, Ausreden, Serie und Wettkampf, nie Körper, Gewicht oder wie viel jemand isst.
 const bearHour = () => S.ui.hr ?? new Date().getHours();
 const bearLv = () => { const h = bearHour(); return h<12 ? 0 : h<17 ? 1 : h<20 ? 2 : h<22 ? 3 : 4; };
 const BEAR_T = [
@@ -773,7 +771,7 @@ const BEAR_N = [
   (x,t,k,N)=>`Neuer Tag, neue Chance, dich zu blamieren, ${N}! Heute dran: ${x}. Und jetzt penn, du Nachtgespenst!`,
   x=>`Licht aus, Klappe zu, du Knalltüte! ${x}, sobald du die Augen wieder aufkriegst!`
 ];
-// Sprüche mit den echten Zahlen: Serie und Stand im Contest
+// Sprüche mit den echten Zahlen: Serie und Stand im Wettkampf
 function bearNow(x, N){
   const a = [], st = streak(), P = n => n===1 ? '1 Punkt' : n+' Punkte';
   if (LIVE && peers().length) {
@@ -852,7 +850,7 @@ function weightProfile(){
     <div class="tiles wt">${tile(kg1(z.w),'kg aktuell')}${tile(now?.d==null?'–':dkg(now.d),'kg diese Woche')}${tile(L.length>1?dkg(z.w-a.w):'–','kg insgesamt')}</div>
     ${L.length>1?wChart(L):'<p class="mut">Sobald du dein Gewicht an einem zweiten Tag einträgst, siehst du hier deine Kurve.</p>'}
     <h3>Fortschritt pro Woche</h3><div class="dl glass">${rows.join('')}</div>
-    <p class="mut" style="font-size:13px">Insgesamt zählt ab deinem Startgewicht von ${kg1(a.w)} kg am ${dm(a.o)} Schwankungen von 1 bis 2 kg sind normal, vor allem durch Wasser. Dein Gewicht bleibt auf diesem Gerät und taucht im Contest nicht auf.</p>
+    <p class="mut" style="font-size:13px">Insgesamt zählt ab deinem Startgewicht von ${kg1(a.w)} kg am ${dm(a.o)} Schwankungen von 1 bis 2 kg sind normal, vor allem durch Wasser. Dein Gewicht bleibt auf diesem Gerät und taucht im Wettkampf nicht auf.</p>
     <button class="btn gl" data-a="wgo">Gewicht eintragen</button></div>`;
 }
 
@@ -946,8 +944,7 @@ function pfadHTML(){
     ${weekCard()}
     ${note}
     <section class="path" aria-label="Deine Tage">${pathHTML()}</section>
-    <div class="card glass"><h2>Faire Punkte</h2><p class="mut">Pro Tag sind in jedem Level höchstens 100 Punkte möglich. Gewertet wird, wie viel von deinen Aufgaben du schaffst. Mehr zu machen bringt keine Extrapunkte.</p>
-      <button class="btn gl sm" data-a="tab" data-v="gruppe">So funktioniert’s</button></div>
+    <div class="card glass"><h2>Faire Punkte</h2><p class="mut">Pro Tag sind in jedem Level höchstens 100 Punkte möglich. Gewertet wird, wie viel von deinen Aufgaben du schaffst. Mehr zu machen bringt keine Extrapunkte.</p></div>
   </div>`;
 }
 
@@ -1052,7 +1049,7 @@ function finishHTML(){
     <div class="dots" role="img" aria-label="${cnt} von 7 Tagen">${Array.from({length:7},(_,j)=>`<span class="${j<cnt?'d':''}">${j<cnt?ICO.check:j+1}</span>`).join('')}</div>
     <div class="tiles"><div class="glass"><b class="gt">${p}</b><span class="mut">Punkte heute</span></div><div class="glass"><b class="gt">${streak()}</b><span class="mut">Tage in Folge</span></div><div class="glass"><b class="gt">${weekPts(weekStart(S.off))}</b><span class="mut">diese Woche</span></div></div>
     ${list}${dayRep(day)?`<h3>Dein Tagesbericht</h3>${dayReport(day)}`:''}
-  </div></div><footer class="lf glass"><div class="in">${up&&nl>=2&&!kOn()?'<button class="btn full" data-a="kset">Kalorienprofil einrichten</button><button class="link" data-a="lclose">Zurück zu „Heute“</button>':`<button class="btn full" data-a="lclose">Zurück zu „Heute“</button>${LIVE&&peers().length?'<button class="link" data-a="cshare">Meinen Stand schicken</button>':''}`}</div></footer>`;
+  </div></div><footer class="lf glass"><div class="in">${up&&nl>=2&&!kOn()?'<button class="btn full" data-a="kset">Kalorienprofil einrichten</button><button class="link" data-a="lclose">Zurück zu „Heute“</button>':`<button class="btn full" data-a="lclose">Zurück zu „Heute“</button>${LIVE&&peers().length&&!S.grp?'<button class="link" data-a="cshare">Meinen Stand schicken</button>':''}`}</div></footer>`;
 }
 
 function redoBtns(day){
@@ -1066,7 +1063,7 @@ function obStart(){ OB = {i:0, dir:'ab', n:S?.me?.n||'', h:'', w:'', a:'', sex:'
 const obBody = () => ({dir:OB.dir, h:parseFloat(OB.h), w:parseFloat(OB.w), a:parseFloat(OB.a), sex:OB.sex, act:OB.act});
 function obErr(){
   const b = obBody(), k = OBS[OB.i], bad = (v,lo,hi) => !(v>=lo && v<=hi);
-  if (k==='data') return LIVE && !OB.n.trim() ? ['n','Trag deinen Namen ein. So sieht dich dein Gegner im Contest.'] : bad(b.a,16,100) ? ['a', b.a<16 ? 'Die App ist erst ab 16 Jahren gedacht.' : 'Trag dein Alter ein (16 bis 100 Jahre).']
+  if (k==='data') return LIVE && !OB.n.trim() ? ['n','Trag deinen Namen ein. So sieht dich dein Gegner im Wettkampf.'] : bad(b.a,16,100) ? ['a', b.a<16 ? 'Die App ist erst ab 16 Jahren gedacht.' : 'Trag dein Alter ein (16 bis 100 Jahre).']
     : bad(b.h,120,230) ? ['h','Trag deine Größe in Zentimetern ein (120 bis 230).'] : bad(b.w,35,300) ? ['w','Trag dein Gewicht in Kilogramm ein (35 bis 300).']
     : !b.sex ? ['sex','Wähle weiblich oder männlich. Davon hängt dein Ruheverbrauch ab.'] : thin(b) ? ['thin','Mit diesen Angaben passt Abnehmen nicht, dein Gewicht ist dafür zu niedrig.'] : null;
   return k==='act' && !b.act ? ['act','Wähle aus, was am ehesten passt.'] : null;
@@ -1094,7 +1091,7 @@ function obHTML(){
     : k==='data' ? [`<h1>Über dich</h1><p class="mut">Daraus berechnet die App, wie viel dein Körper am Tag verbraucht.</p>
       <div class="oform"><div class="fgrid">${LIVE?`<label class="fl" style="grid-column:1/-1">Dein Name<input id="o-n" type="text" maxlength="16" autocomplete="off" value="${esc(OB.n)}" placeholder="z. B. Alex"${e[0]==='n'?' aria-invalid="true" aria-describedby="o-err"':''}></label>`:''}<div style="grid-column:1/-1">${fld('a','Alter (Jahre)','numeric','z. B. 30')}</div>${fld('h','Größe (cm)','numeric','z. B. 175')}${fld('w','Gewicht (kg)','decimal','z. B. 80')}</div>
       <p class="flab">Geschlecht</p><div class="seg3 glass" role="group" aria-label="Geschlecht">${[['w','weiblich'],['m','männlich']].map(([v,l])=>`<button type="button" data-a="obsex" data-v="${v}" aria-pressed="${OB.sex===v}">${l}</button>`).join('')}</div>${err}
-      <p class="mut" style="font-size:13px">${LIVE?'Alles bleibt auf diesem Handy. Im Contest sieht man nur deinen Namen, dein Level und deine Punkte.':'Deine Angaben bleiben nur in diesem Browser.'}</p></div>`, nx()]
+      <p class="mut" style="font-size:13px">${LIVE?'Alles bleibt auf diesem Handy. Im Wettkampf sieht man nur deinen Namen, dein Level und deine Punkte.':'Deine Angaben bleiben nur in diesem Browser.'}</p></div>`, nx()]
     : k==='act' ? [`<h1>Dein Alltag</h1><p class="mut">Ohne Sport und Schritte. Die zählen später extra.</p>
       <div class="oform"><div class="olist" role="group" aria-label="Dein Alltag">${ACT.map(([v,l,d])=>`<button type="button" class="glass" data-a="obact" data-v="${v}" aria-pressed="${OB.act===v}"><span>${l}<small>${d}</small></span><i></i></button>`).join('')}</div>${err}</div>`, nx('Berechnen')]
     : [`<h1>Alles bereit!</h1><p>Wie viel ${b.dir==='zu'?'mehr':'weniger'} willst du am Tag essen, als du verbrauchst?</p>
@@ -1103,7 +1100,7 @@ function obHTML(){
   return head + `<div class="lb2"><div class="stage">${stage}</div></div><footer class="lf glass"><div class="in">${foot}</div></footer>`;
 }
 
-/* ---------- Ziele & Gruppe ---------- */
+/* ---------- Ziele & Wettkampf ---------- */
 function zieleHTML(){
   const zu = S.body?.dir==='zu', me = today().lv;
   const kc = kOn() ? `<div class="card glass"><div class="lvh"><h2>Kalorienprofil</h2><span class="lvb glass"><span class="gt">${zu?'Zunehmen':'Abnehmen'}</span></span></div>
@@ -1126,18 +1123,24 @@ const demoHTML = () => `<div class="card glass"><h2>Demo</h2><p class="mut">Prot
       <button class="btn gl" data-a="today0">Heutigen Tag zurücksetzen</button><button class="btn gl" data-a="next">Nächsten Tag ohne Erledigen</button><button class="btn gl" data-a="tag1" id="tag1Btn">${TAG1}</button><button class="btn gl" data-a="reset" id="resetBtn">Beispiel ab Tag 7 laden</button>
       <h3>Bär ausprobieren</h3><p class="mut">Solange eine Übung offen ist, wird er von morgens bis nachts immer aggressiver. Wähle eine Uhrzeit.</p>
       <div class="row">${[['','Jetzt'],[8,'8 Uhr'],[14,'14 Uhr'],[18,'18 Uhr'],[21,'21 Uhr'],[23,'23 Uhr']].map(([h,l])=>`<button class="btn sm ${(S.ui.hr??'')===h?'':'gl'}" data-a="hr" data-v="${h}" aria-pressed="${(S.ui.hr??'')===h}">${l}</button>`).join('')}</div></div>`;
-const liveHTML = () => `${installHint(1)}<div class="card glass"><h2>Deine Daten</h2><p class="mut">Alles liegt nur auf diesem Handy. Löschst du die App oder die Browserdaten, ist dein Stand weg.</p>${VERS?`<p class="mut" style="font-size:13px">Fassung vom ${VERS} Uhr. Updates holt sich die App mit Internet von selbst.</p>`:''}
+const liveHTML = () => `${installHint(1)}<div class="card glass"><h2>Deine Daten</h2><p class="mut">${S.grp ? 'Deine Daten liegen auf diesem Handy. Für den Wettkampf stehen Name, Level und Punkte zusätzlich online.' : 'Alles liegt nur auf diesem Handy.'} Löschst du die App oder die Browserdaten, ist dein Stand weg.</p>${VERS?`<p class="mut" style="font-size:13px">Fassung vom ${VERS} Uhr. Updates holt sich die App mit Internet von selbst.</p>`:''}
       <button class="btn gl" data-a="today0">Heutigen Tag zurücksetzen</button><button class="btn gl" data-a="tag1" id="tag1Btn">${TAG1}</button></div>`;
 
-/* ---------- Contest: Stände werden als Code verschickt, es gibt keinen Server ---------- */
+/* ---------- Wettkampf: Stände per Code in einer Nachricht oder automatisch über den Online-Speicher (SYNC) ---------- */
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b=>b.toString(16).padStart(2,'0')).join('');
 const sum4 = t => { let h = 7; for (const c of t) h = (h*31 + c.charCodeAt(0)) % 1679616; return h.toString(36).padStart(4,'0'); };
 const CDAYS = 21; // so viele Tage stecken im Code
 const myWd = () => prog(S.off-1).run%7 + (dayOk(today())?1:0);
+const myRec = () => { const a = 1-CDAYS; return {n:S.me.n, l:today().lv, w:myWd(), t:Date.now(), s:dkey(a), p:Array.from({length:CDAYS},(_,j)=>Math.round(dayPts(S.days[dkey(a+j)])))}; };
 function myCode(){
-  const a = 1-CDAYS, d = {v:1, i:S.me.id, n:S.me.n, l:today().lv, w:myWd(), t:Date.now(), s:dkey(a), p:Array.from({length:CDAYS},(_,j)=>Math.round(dayPts(S.days[dkey(a+j)])))};
+  const d = {v:1, i:S.me.id, ...myRec()};
   const b = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return `BAER1.${b}.${sum4(b)}`;
+}
+function checkRec(id, d){
+  const int = (x,lo,hi) => Number.isInteger(x) && x>=lo && x<=hi;
+  if (!/^[0-9a-f]{12}$/.test(id) || typeof d?.n!=='string' || !d.n.trim() || !int(d.l,1,MAXLV) || !int(d.w,0,7) || !int(d.t,1,Date.now()+864e5) || !/^\d{4}-\d\d-\d\d$/.test(d.s) || !Array.isArray(d.p) || d.p.length!==CDAYS || !d.p.every(x=>int(x,0,100))) throw 0;
+  return {id, n:d.n.trim().slice(0,16), l:d.l, w:d.w, t:d.t, s:d.s, p:d.p};
 }
 // Liest einen Code aus einer beliebigen Nachricht. Alles wird geprüft, bevor es gespeichert wird.
 function readCode(txt){
@@ -1146,9 +1149,8 @@ function readCode(txt){
   if (sum4(m[1])!==m[2]) return {err:'Der Code ist beschädigt. Lass ihn dir noch einmal schicken.'};
   try {
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0))));
-    const int = (x,lo,hi) => Number.isInteger(x) && x>=lo && x<=hi;
-    if (d.v!==1 || !/^[0-9a-f]{12}$/.test(d.i) || typeof d.n!=='string' || !d.n.trim() || !int(d.l,1,MAXLV) || !int(d.w,0,7) || !int(d.t,1,Date.now()+864e5) || !/^\d{4}-\d\d-\d\d$/.test(d.s) || !Array.isArray(d.p) || d.p.length!==CDAYS || !d.p.every(x=>int(x,0,100))) throw 0;
-    return {id:d.i, n:d.n.trim().slice(0,16), l:d.l, w:d.w, t:d.t, s:d.s, p:d.p};
+    if (d.v!==1) throw 0;
+    return checkRec(d.i, d);
   } catch (e) { return {err:'Der Code lässt sich nicht lesen. Habt ihr beide die neueste Fassung der App?'}; }
 }
 function addPeer(txt){
@@ -1157,8 +1159,49 @@ function addPeer(txt){
   S.peers = S.peers || {}; const old = S.peers[d.id];
   if (old && old.t>d.t) return `Du hast von ${old.n} schon einen neueren Stand.`;
   if (!old && Object.keys(S.peers).length>=20) return 'Mehr als 20 Personen gehen nicht.';
-  const days = {...(old?.days||{})}, o = offOf(d.s); d.p.forEach((x,j) => { days[dkey(o+j)] = x; });
-  S.peers[d.id] = {n:d.n, l:d.l, w:d.w, t:d.t, days}; return '';
+  putPeer(d); return '';
+}
+function putPeer(d){
+  const days = {...(S.peers[d.id]?.days||{})}, o = offOf(d.s); d.p.forEach((x,j) => { days[dkey(o+j)] = x; });
+  S.peers[d.id] = {n:d.n, l:d.l, w:d.w, t:d.t, days};
+}
+/* Automatischer Abgleich: Unter dem geheimen Wettkampf-Code liegt online je Person nur Name, Level und Punkte pro Tag.
+   Was von dort kommt, wird genauso geprüft wie ein verschickter Code. Ohne Netz läuft die App normal weiter. */
+const readGrp = t => { const m = /BAERW\.([A-Za-z0-9]{32})\.([a-z0-9]{4})/.exec(String(t)); return m && sum4(m[1])===m[2] ? m[1] : ''; };
+const grpTxt = () => `Bärserker-Wettkampf: Kopier diese ganze Nachricht und füg sie in der App unter „Wettkampf“ bei „Code einfügen“ ein. Danach gleicht sich alles von selbst ab. Bitte nicht weitergeben.\n\nBAERW.${S.grp}.${sum4(S.grp)}`;
+const canSync = () => LIVE && !!SYNC && !!S?.grp && !!S.me && !!S.body?.on && !!today() && S.dk===dkey(S.off);
+const sigOf = r => JSON.stringify([S.grp,r.n,r.l,r.w,r.s,r.p]);
+let syncing = false, syncT = 0, syncErr = '';
+async function net(path, method, body){
+  const c = new AbortController(), k = setTimeout(() => c.abort(), 10000);
+  try {
+    const r = await fetch(`${SYNC}/g/${S.grp}${path}.json`, {method, body: body && JSON.stringify(body), signal:c.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+    if (!r.ok) throw new Error(r.status===401 || r.status===403 ? 'zu' : 'netz');
+    return await r.json();
+  } finally { clearTimeout(k); }
+}
+async function sync(){
+  if (syncing || !canSync()) return;
+  syncing = true; const g = S.grp;
+  try {
+    const me = myRec(), sig = sigOf(me);
+    if (sig!==S.gs) { await net('/'+S.me.id, 'PUT', {...me, p:me.p.join(',')}); if (S.grp!==g) return; S.gs = sig; }
+    const all = await net('', 'GET'); if (S.grp!==g || !today()) return;
+    S.peers = S.peers || {};
+    for (const [id,x] of Object.entries(all||{})) {
+      if (id===S.me.id || S.gx?.[id]) continue;
+      try { const d = checkRec(id, {...x, p:String(x.p).split(',').map(Number)}); if ((S.peers[id]?.t||0) < d.t && (S.peers[id] || Object.keys(S.peers).length<20)) putPeer(d); } catch (e) {}
+    }
+    S.gt = Date.now(); syncErr = ''; save();
+  } catch (e) { syncErr = e.message==='zu' ? 'zu' : 'netz'; }
+  finally { syncing = false; if (view==='gruppe' && sheet.hidden && !S.ui.lesson) render(); }
+}
+// Nach jedem Eintrag: nur wenn sich Punkte, Level oder Name geändert haben
+const syncSoon = () => { clearTimeout(syncT); syncT = setTimeout(() => { if (canSync() && sigOf(myRec())!==S.gs) sync(); }, 1500); };
+async function leaveGrp(){
+  let weg = true;
+  try { await net('/'+S.me.id, 'DELETE'); } catch (e) { weg = false; if (e.message!=='zu') { toast('Keine Verbindung. Versuch es später noch einmal.'); return; } }
+  delete S.grp; delete S.gs; delete S.gt; delete S.gx; syncErr = ''; save(); closeSheet(); render(); toast(weg ? 'Abgleich beendet. Dein Stand ist online gelöscht.' : 'Abgleich beendet.');
 }
 const peerWeek = (q,ws) => { let x = 0; for (let o = ws; o < ws+7; o++) x += q.days[dkey(o)]||0; return x; };
 const peers = () => Object.entries(S.peers||{}).map(([id,q]) => ({id, ...q}));
@@ -1172,21 +1215,27 @@ function lastWeek(){
   const L = peers().map(x=>({n:esc(x.n), p:peerWeek(x,ws), ok:x.t>=end})), me = weekPts(ws);
   if (!me && !L.some(x=>x.p)) return '';
   const miss = L.filter(x=>!x.ok), all = L.map(x=>({n:x.n,p:x.p})).concat({n:'Du',p:me,me:1}).sort((a,b)=>b.p-a.p), tie = all.filter(x=>x.p===all[0].p);
-  const res = miss.length ? `Fürs Endergebnis fehlt noch ein neuer Code von ${und(miss.map(x=>x.n))}.` : tie.length>1 ? `Unentschieden mit ${all[0].p} Punkten.` : all[0].me ? 'Du hast gewonnen!' : `${all[0].n} hat gewonnen.`;
+  const res = miss.length ? `${S.grp ? 'Fürs Endergebnis muss die App noch einmal geöffnet werden, und zwar von' : 'Fürs Endergebnis fehlt noch ein neuer Code von'} ${und(miss.map(x=>x.n))}.` : tie.length>1 ? `Unentschieden mit ${all[0].p} Punkten.` : all[0].me ? 'Du hast gewonnen!' : `${all[0].n} hat gewonnen.`;
   return `<div class="card glass"><h2>Letzte Woche</h2><p><b>${res}</b></p><div class="dl glass">${all.map(x=>`<div><span>${x.n}</span><b>${x.p} P</b></div>`).join('')}</div></div>`;
 }
-const contestHTML = () => `${peers().length?`<div class="card glass"><h2>Contest</h2><p>${duel()}</p></div>`:''}
-    <div class="card glass"><h2>${peers().length?'Stände austauschen':'Contest starten'}</h2><p class="mut">Schick deinen Stand als Nachricht. Dein Gegner fügt ihn in seiner App ein und schickt dir seinen. Am besten jeden Abend.</p>
-      <button class="btn" data-a="cshare">Meinen Stand schicken</button><button class="btn gl" data-a="cpaste">Code einfügen</button>
-      <p class="mut" style="font-size:13px">Im Code stecken nur dein Name, dein Level und deine Punkte pro Tag. Gewicht und Kalorien bleiben auf deinem Handy.</p></div>`;
-const shareTxt = () => `Bärserker-Contest: Ich habe diese Woche ${weekPts(weekStart(S.off))} Punkte. Kopier diese ganze Nachricht und füg sie in der App unter „Gruppe“ ein.\n\n${myCode()}`;
-async function share(){
-  const text = shareTxt();
+const contestHTML = () => {
+  const has = peers().length, duelCard = has ? `<div class="card glass"><h2>Wettkampf</h2><p>${duel()}</p></div>` : '', fine = t => `<p class="mut" style="font-size:13px">${t}</p>`;
+  if (SYNC && S.grp) return `${duelCard}
+    <div class="card glass"><h2>${has?'Automatischer Abgleich':'Warte auf deinen Gegner'}</h2><p class="mut">${syncErr==='zu' ? 'Der Online-Speicher lehnt den Wettkampf-Code ab. Verlass den Wettkampf und füg den Code neu ein.' : syncErr ? 'Gerade keine Verbindung. Dein Stand wird nachgeholt, sobald du wieder Internet hast.' : has ? 'Eure Stände gleichen sich von selbst ab, bei jedem Öffnen und nach jedem Eintrag.' : 'Schick deinem Gegner den Wettkampf-Code. Sobald er ihn eingefügt hat, taucht er hier auf.'}</p>${S.gt?`<p>Zuletzt abgeglichen: <b>${stand(S.gt)}</b></p>`:''}
+      ${has?'<button class="btn gl" data-a="csync">Jetzt abgleichen</button><button class="link" data-a="cgrp">Wettkampf-Code weitergeben</button>':'<button class="btn" data-a="cgrp">Wettkampf-Code schicken</button><button class="btn gl" data-a="csync">Jetzt abgleichen</button>'}<button class="link" data-a="cleave">Wettkampf verlassen</button>
+      ${fine('Online liegen nur Name, Level und Punkte pro Tag. Gewicht, Kalorien und Schritte bleiben auf deinem Handy.')}</div>`;
+  return `${duelCard}
+    <div class="card glass"><h2>${has?'Stände austauschen':'Wettkampf starten'}</h2><p class="mut">${SYNC ? 'Füg den Wettkampf-Code ein, dann gleichen sich eure Stände von selbst ab. Ohne diesen Code könnt ihr euch den Stand auch als Nachricht schicken.' : 'Schick deinen Stand als Nachricht. Dein Gegner fügt ihn in seiner App ein und schickt dir seinen. Am besten jeden Abend.'}</p>
+      ${SYNC ? '<button class="btn" data-a="cpaste">Code einfügen</button><button class="btn gl" data-a="cshare">Meinen Stand schicken</button>' : '<button class="btn" data-a="cshare">Meinen Stand schicken</button><button class="btn gl" data-a="cpaste">Code einfügen</button>'}
+      ${fine('Im Code stecken nur dein Name, dein Level und deine Punkte pro Tag. Gewicht und Kalorien bleiben auf deinem Handy.')}</div>`;
+};
+const shareTxt = () => `Bärserker-Wettkampf: Ich habe diese Woche ${weekPts(weekStart(S.off))} Punkte. Kopier diese ganze Nachricht und füg sie in der App unter „Wettkampf“ ein.\n\n${myCode()}`;
+async function share(text = shareTxt()){
   if (navigator.share && matchMedia('(pointer:coarse)').matches) try { await navigator.share({text}); return; } catch (e) { if (e.name==='AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Kopiert. Füg es jetzt in eine Nachricht ein.'); }
-  catch (e) { openSheet(`<h2>Dein Stand</h2><p class="mut">Kopier diesen Text und schick ihn deinem Gegner.</p><textarea readonly rows="7" aria-label="Dein Stand">${esc(text)}</textarea><button class="btn gl" data-a="close">Schließen</button>`); sheet.querySelector('textarea').select(); }
+  catch (e) { openSheet(`<h2>Nachricht</h2><p class="mut">Kopier diesen Text und schick ihn deinem Gegner.</p><textarea readonly rows="7" aria-label="Nachricht">${esc(text)}</textarea><button class="btn gl" data-a="close">Schließen</button>`); sheet.querySelector('textarea').select(); }
 }
-const pasteSheet = () => openSheet(`<h2>Code einfügen</h2><p class="mut">Kopier die ganze Nachricht deines Gegners und füg sie hier ein.</p><textarea id="c-in" rows="6" aria-label="Nachricht mit Code" placeholder="Nachricht hier einfügen"></textarea><p id="c-err" class="oerr" role="alert" hidden></p>
+const pasteSheet = () => openSheet(`<h2>Code einfügen</h2><p class="mut">Kopier die ganze Nachricht mit dem Code und füg sie hier ein.</p><textarea id="c-in" rows="6" aria-label="Nachricht mit Code" placeholder="Nachricht hier einfügen"></textarea><p id="c-err" class="oerr" role="alert" hidden></p>
     ${navigator.clipboard?.readText?'<button class="btn gl" data-a="cclip">Aus Zwischenablage holen</button>':''}<button class="btn" data-a="cadd">Übernehmen</button><button class="link" data-a="close">Abbrechen</button>`);
 
 /* ---------- Installation auf dem Handy ---------- */
@@ -1210,15 +1259,11 @@ function gruppeHTML(){
   const lb = all.map((m,r)=>`<div class="lrow${m.me?' me':''}"><span class="av">${esc([...m.n][0])}</span><div><b>${r+1}. ${esc(m.n)}</b><br><span class="mut" style="font-size:13px">${byLv?`${m.wd} von 7 Tagen am Stück`:`Level ${m.wl} · ${amount(m.wl)} am Tag`}${m.st?`<br>Stand: ${stand(m.st)}`:''}</span></div><b>${byLv?'Level '+m.wl:m.p}</b><div class="lbar"><i style="width:${val(m)/top*100}%"></i></div></div>`).join('');
   const seg = `<div class="seg glass" role="group" aria-label="Rangliste nach"><button data-a="gtab" data-v="punkte" aria-pressed="${!byLv}">Wochenpunkte</button><button data-a="gtab" data-v="level" aria-pressed="${byLv}">Level</button></div>`;
   const intro = byLv ? 'Wer am weitesten ist. Bei gleichem Level zählen die geschafften Tage am Stück.' : 'Punkte gibt es dafür, wie viel von den eigenen Tagesaufgaben geschafft ist.';
-  const F = [['Level 1','1 Aufgabe, geschafft',100,0,'100 P'],['Level 3','3 Aufgaben, alle geschafft',100,0,'100 P'],['Level 3','3 Aufgaben, 2 geschafft',67,0,'67 P'],['Level 1','Ziel 10 Kniebeugen, 15 gemacht',100,33,'100 P']];
-  const fair = F.map(f=>`<div class="fr"><div><b>${f[0]}</b><p class="mut">${f[1]}</p></div><b class="gt">${f[4]}</b><div class="bar"><i style="width:${f[3]?66.7:f[2]}%"></i>${f[3]?`<i class="x" style="width:33.3%"></i>`:''}</div></div>`).join('');
   return `<div class="stack">
     ${LIVE?contestHTML():''}
     ${seg}
     <div class="card glass"><h2>${byLv?'Level-Rangliste':'Rangliste diese Woche'}</h2><p class="mut">${intro}${LIVE?'':' Namen und Werte der anderen sind Beispiele.'}</p><div>${lb}</div>${LIVE?peers().map(q=>`<button class="link" data-a="cdel" data-id="${q.id}" style="text-align:left">${esc(q.n)} entfernen</button>`).join(''):''}</div>
     ${LIVE?lastWeek():''}
-    <div class="card glass"><h2>Warum das fair ist</h2><p>Im selben Level haben alle die gleichen Aufgaben. Pro Tag sind für alle höchstens 100 Punkte möglich, egal ob jemand in Level 1 eine Aufgabe oder in Level 3 drei Aufgaben hat.</p>${fair}
-      <p class="mut">Schraffiert: Extra-Wiederholungen. Sie bringen keine zusätzlichen Punkte.</p></div>
   </div>`;
 }
 
@@ -1271,7 +1316,7 @@ function render(){
   if (view==='pfad' && !scrolled) { scrolled = true; window.scrollTo(0,0); }
   save(); weekPop();
 }
-function save(){ S.dk = dkey(S.off); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save(){ S.dk = dkey(S.off); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (LIVE && SYNC && S.grp) syncSoon(); }
 function load(){
   for (const k of [KEY,OLDKEY]) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v>=2 && d.days) return d; } catch (e) {}
   return null;
@@ -1320,8 +1365,16 @@ function act(a,el){
     case 'cshare': share(); return;
     case 'cpaste': pasteSheet(); return;
     case 'cclip': navigator.clipboard.readText().then(t => { const x = $('#c-in'); if (x) x.value = t; }).catch(() => toast('Zugriff nicht erlaubt. Füg die Nachricht von Hand ein.')); return;
-    case 'cadd': { const er = addPeer($('#c-in').value); if (er) { const x = $('#c-err'); x.textContent = er; x.hidden = false; return; } closeSheet(); toast('Stand übernommen.'); break; }
-    case 'cdel': { const q = S.peers[el.dataset.id]; delete S.peers[el.dataset.id]; if (q) toast(`${q.n} ist entfernt.`); break; }
+    case 'csync': syncErr = ''; sync().then(() => toast(syncErr ? 'Das hat nicht geklappt.' : 'Abgeglichen.')); return;
+    case 'cgrp': share(grpTxt()); return;
+    case 'cjoin': S.grp = el.dataset.g; delete S.gs; delete S.gt; delete S.gx; save(); closeSheet(); sync(); break;
+    case 'cleave': openSheet(`<h2>Wettkampf verlassen?</h2><p>Dein Name, dein Level und deine Punkte werden online gelöscht. Auf deinem Handy bleibt alles erhalten.</p><button class="btn" data-a="cleave2">Verlassen</button><button class="link" data-a="close">Abbrechen</button>`); return;
+    case 'cleave2': leaveGrp(); return;
+    case 'cadd': {
+      const g = SYNC && readGrp($('#c-in').value);
+      if (g && !S.grp) { openSheet(`<h2>Wettkampf beitreten?</h2><p>Ab jetzt gleichen sich eure Stände von selbst ab. Dafür liegen dein <b>Name</b>, dein <b>Level</b> und deine <b>Punkte pro Tag</b> in einem Online-Speicher bei Google. Sehen kann sie nur, wer den Wettkampf-Code hat.</p><p class="mut">Gewicht, Kalorien, Schritte und dein Profil bleiben auf deinem Handy. Du kannst jederzeit wieder aussteigen.</p><button class="btn" data-a="cjoin" data-g="${g}">Beitreten</button><button class="link" data-a="close">Abbrechen</button>`); return; }
+      const er = g ? (g===S.grp ? 'Bei diesem Wettkampf bist du schon dabei.' : 'Du bist schon in einem Wettkampf. Verlass ihn zuerst.') : addPeer($('#c-in').value); if (er) { const x = $('#c-err'); x.textContent = er; x.hidden = false; return; } closeSheet(); toast('Stand übernommen.'); break; }
+    case 'cdel': { const q = S.peers[el.dataset.id]; delete S.peers[el.dataset.id]; if (S.grp) (S.gx = S.gx || {})[el.dataset.id] = 1; if (q) toast(`${q.n} ist entfernt.`); break; }
     case 'inst': instEv?.prompt(); instEv = null; break;
     case 'gtab': gtab = el.dataset.v; break;
     case 'kpick': {
@@ -1404,7 +1457,7 @@ function act(a,el){
     case 'next': S.off++; S.ui = {}; tm = {}; scrolled = false; toast('Ein neuer Tag ist freigeschaltet.'); break;
     case 'tag1':
       if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Sicher? Erneut tippen'; setTimeout(()=>{ const b = $('#tag1Btn'); if (b) { delete b.dataset.sure; b.textContent = TAG1; } }, 4000); return; }
-      { const b = !S.sample && kOn() ? S.body : null; const me = S.me, ps = S.peers; S = neu(); if (me) S.me = me; if (ps) S.peers = ps; tm = {}; scrolled = false; obStart(); if (b) for (const k of ['dir','h','w','a','sex','act','gap']) OB[k] = b[k]; }
+      { const b = !S.sample && kOn() ? S.body : null; const me = S.me, ps = S.peers, g = S.grp, gx = S.gx; S = neu(); if (me) S.me = me; if (ps) S.peers = ps; if (g) S.grp = g; if (gx) S.gx = gx; tm = {}; scrolled = false; obStart(); if (b) for (const k of ['dir','h','w','a','sex','act','gap']) OB[k] = b[k]; }
       if (view!=='pfad') location.hash = 'pfad'; break;
     case 'reset':
       if (!resetArmed) { resetArmed = true; el.textContent = 'Sicher? Erneut tippen'; setTimeout(()=>{ resetArmed = false; const b = $('#resetBtn'); if (b) b.textContent = 'Beispiel ab Tag 7 laden'; }, 4000); return; }
@@ -1549,8 +1602,12 @@ function start(d){
   }
   if (kOn() && !S.wt) S.wt = {[Object.keys(S.days).sort()[0] || dkey(S.off)]: S.body.w};
   S.bn = (S.bn||0)+1;   // bei jedem Öffnen der nächste Spruch
-  route(); render();
+  route(); render(); sync();
 }
+// Abgleich beim Zurückkommen, wenn das Netz wieder da ist und jede Minute, solange die App offen ist
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+addEventListener('online', () => sync());
+setInterval(() => { if (!document.hidden) sync(); }, 60000);
 // Auch beim Zurückkommen in die App: nur den Bären austauschen, damit angefangene Eingaben stehen bleiben
 document.addEventListener('visibilitychange', () => {
   const el = document.hidden || !S || !today() || S.dk!==dkey(S.off) ? null : $('#view .bear'); if (!el) return;   // nach Mitternacht erst den Tageswechsel abwarten
