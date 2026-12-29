@@ -338,7 +338,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Contest (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '29.12.2026, 18:15';
+const LIVE = true, VERS = '29.12.2026, 22:27';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const KEY = 'faire-tagesaufgaben.v3', OLDKEY = 'faire-tagesaufgaben.v2';
 const ICO = {
@@ -618,9 +618,35 @@ function pathHTML(){
   return html;
 }
 
+/* Apple Health: Eine Web-App darf Health nicht selbst lesen. Ein Kurzbefehl auf dem iPhone legt die Tageswerte als Text
+   in die Zwischenablage („Kalorien: 1890,4 kcal“ und „Schritte: 8500“), hier werden sie ins Formular übernommen. */
+function hNum(t, max){
+  const x = t.replace(/[\s\u00a0\u202f]/g,''), d = x.lastIndexOf('.'), c = x.lastIndexOf(',');
+  const dec = i => parseFloat(x.slice(0,i).replace(/[.,]/g,'')+'.'+x.slice(i+1)), all = parseFloat(x.replace(/[.,]/g,''));
+  if (d>=0 && c>=0) return dec(Math.max(d,c));
+  const i = Math.max(d,c); if (i<0) return all;
+  // Nur eine Sorte Trennzeichen: „1.890“ sind Tausender, „1890,125“ ist ein Komma
+  if (x.split(/[.,]/).length>2 || (i<=3 && x.length-i-1===3 && !/^0/.test(x) && all<=max)) return all;
+  return dec(i);
+}
+function readHealth(txt){
+  const get = (name,max) => { const m = new RegExp(name+'[ \\t\\u00a0:=]*(\\d(?:[\\d.,\\u00a0\\u202f ]*\\d)?)[ \\u00a0]*(kj)?','i').exec(String(txt)); if (!m) return null;
+    const v = Math.round(hNum(m[1],max)/(m[2]?4.184:1)); return v>0 && v<=max ? v : null; };
+  return {kcal:get('kalorien',15000), steps:get('schritte',100000)};
+}
+function fillHealth(txt, p){
+  const h = readHealth(txt), k = $(`#${p}kcal-in`), st = $(`#${p}sd-in`); if (!k || !st) return '';
+  if (h.kcal==null && h.steps==null) return /kalorien|schritte/i.test(txt) ? 'Der Kurzbefehl hat keine Werte geliefert. Prüf in Apple Health, ob für heute schon etwas da ist.' : 'In der Zwischenablage liegt nichts vom Kurzbefehl. Starte ihn zuerst.';
+  if (h.kcal!=null) k.value = h.kcal; if (h.steps!=null) st.value = h.steps;
+  kLive(k);
+  toast(h.kcal==null ? 'Schritte übernommen. Kalorien fehlen noch in Apple Health.' : h.steps==null ? 'Kalorien übernommen. Schritte fehlen noch in Apple Health.' : `Übernommen: ${fmt(h.kcal)} kcal und ${fmt(h.steps)} Schritte. Prüf kurz, ob das stimmt.`);
+  return '';
+}
+const healthSheet = p => openSheet(`<h2>Aus Apple Health einfügen</h2><p class="mut">Halte den Finger auf das Feld und tippe auf „Einsetzen“.</p><textarea id="h-in" rows="4" aria-label="Text vom Kurzbefehl"></textarea><p id="h-err" class="oerr" role="alert" hidden></p><button class="btn" data-a="hadd" data-p="${p}">Übernehmen</button><button class="link" data-a="close">Abbrechen</button>`);
+
 function kcalForm(day, p){
   const b = S.body, n = stepsOf(day), did = day.tasks.filter(t=>METS[t.ex]&&t.done>0);
-  return `<div class="fgrid"><label class="fl" style="grid-column:1/-1">Gegessen (kcal)<input id="${p}kcal-in" type="number" inputmode="numeric" min="0" step="1" value="${day.kcal??''}" placeholder="z. B. 2.000"></label>
+  return `${isIOS()?`<button class="btn gl full" data-a="hin" data-p="${p}">Aus Apple Health einfügen</button>`:''}<div class="fgrid"><label class="fl" style="grid-column:1/-1">Gegessen (kcal)<input id="${p}kcal-in" type="number" inputmode="numeric" min="0" step="1" value="${day.kcal??''}" placeholder="z. B. 2.000"></label>
       <label class="fl" style="grid-column:1/-1">Schritte heute<input id="${p}sd-in" type="number" inputmode="numeric" min="0" step="1" value="${n??''}" placeholder="z. B. 8.500"></label></div>
       <p class="mut" style="font-size:13px"><span id="${p}live">${liveTxt(day,n,dayEx(day,b,n))}</span>${did.length?`Deine Übungen sind schon eingerechnet: ${und(did.map(t=>`${tVal(t,day).split(' / ')[0]}${t.ex==='plank'?' s':''} ${vname(t.ex,t.v)} (${kcalTxt(exKcal(t,b,n))})`))}.`:'Deine Übungen rechnet die App von selbst ein, sobald du sie geschafft hast.'}</p>
       <button class="btn full" data-a="kin" data-p="${p}">Tag berechnen</button>`;
@@ -1234,6 +1260,12 @@ function act(a,el){
       }
       break;
     }
+    case 'hin': {
+      const p = el.dataset.p || '';
+      if (!navigator.clipboard?.readText) { healthSheet(p); return; }
+      navigator.clipboard.readText().then(x => { const er = fillHealth(x,p); if (er) toast(er); }, () => healthSheet(p)); return;
+    }
+    case 'hadd': { const er = fillHealth($('#h-in').value, el.dataset.p || ''); if (er) { const x = $('#h-err'); x.textContent = er; x.hidden = false; return; } closeSheet(); return; }
     case 'kedit': S.ui.kedit = true; break;
     case 'wedit': S.ui.wedit = true; break;
     case 'wsave': {
