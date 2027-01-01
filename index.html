@@ -337,18 +337,18 @@ textarea{width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--
 {
 const $ = s => document.querySelector(s);
 const EX = {
-  pushup:{n:'Liegestütze',g:'push',k:'reps',th:[8,20],v:['Liegestütze','Knie-Liegestütze','Liegestütze an der Wand'],tip:'Körper gerade wie ein Brett, Brust bis kurz über den Boden.'},
-  squat:{n:'Kniebeugen',g:'legs',k:'reps',th:[8,24],v:['Kniebeugen','Kniebeugen bis auf einen Stuhl','Halbe Kniebeugen'],tip:'Fersen bleiben am Boden, Knie zeigen Richtung Zehen.'},
-  situp:{n:'Sit-ups',g:'core',k:'reps',th:[10,25],v:['Sit-ups','Crunches','Sit-ups mit Fußhalt'],tip:'Langsam abrollen, nicht am Nacken ziehen.'},
-  jack:{n:'Hampelmänner',g:'cardio',k:'reps',th:[30,60],v:['Hampelmänner','Step-Jacks ohne Sprung'],tip:'Weich auf den Fußballen landen, Arme ganz nach oben.'},
-  burpee:{n:'Burpees',g:'cardio',k:'reps',th:[10,20],v:['Burpees','Burpees ohne Sprung','Burpees ohne Liegestütz'],tip:'Hände fest aufsetzen, Bauch anspannen, weich landen.'},
+  pushup:{n:'Liegestütze',g:'push',k:'reps',v:['Liegestütze','Knie-Liegestütze','Liegestütze an der Wand'],tip:'Körper gerade wie ein Brett, Brust bis kurz über den Boden.'},
+  squat:{n:'Kniebeugen',g:'legs',k:'reps',v:['Kniebeugen','Kniebeugen bis auf einen Stuhl','Halbe Kniebeugen'],tip:'Fersen bleiben am Boden, Knie zeigen Richtung Zehen.'},
+  situp:{n:'Sit-ups',g:'core',k:'reps',v:['Sit-ups','Crunches','Sit-ups mit Fußhalt'],tip:'Langsam abrollen, nicht am Nacken ziehen.'},
+  jack:{n:'Hampelmänner',g:'cardio',k:'reps',max:40,v:['Hampelmänner','Step-Jacks ohne Sprung'],tip:'Weich auf den Fußballen landen, Arme ganz nach oben.'},
+  burpee:{n:'Burpees',g:'cardio',k:'reps',v:['Burpees','Burpees ohne Sprung','Burpees ohne Liegestütz'],tip:'Hände fest aufsetzen, Bauch anspannen, weich landen.'},
   plank:{n:'Plank',g:'core',k:'time',th:[30,90],v:['Plank','Plank auf den Knien','Schräger Plank an Tisch oder Bank'],tip:'Ellbogen unter den Schultern, Po weder hoch noch durchhängend.'},
   steps:{n:'Gehen',g:'walk',k:'steps',v:['Gehen'],tip:'Alles zählt, was du über den Tag gehst.'},
   run:{n:'Kurzer Lauf',g:'cardio',k:'min',v:['Lockerer Lauf','Gehen und Laufen im Wechsel'],tip:'So locker, dass du dich nebenbei unterhalten könntest.'},
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 13:49';
+const LIVE = true, VERS = '01.01.2027, 13:52';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -384,7 +384,8 @@ const fmt = n => Number(n).toLocaleString('de-DE');
 const mmss = s => Math.floor(s/60)+':'+pad(s%60);
 let S = null, view = 'pfad', tm = {}, OB = null, resetArmed = false, toastT = 0, scrolled = false;
 
-const split = (ex,goal) => { const e = EX[ex]; if (!e.th) return [goal]; const n = goal<=e.th[0]||(e.k==='reps'&&goal<=10)?1:goal<=e.th[1]?2:3; const b = Math.floor(goal/n), r = goal%n; return Array.from({length:n},(_,i)=>b+(i<r?1:0)); };
+// Wiederholungen in gleich große Sätze teilen, je Satz höchstens max (ohne Angabe 20). Plank: th nennt die Grenzen für 1, 2 und 3 Sätze
+const split = (ex,goal) => { const e = EX[ex], n = e.k==='reps' ? Math.ceil(goal/(e.max||20)) : !e.th ? 1 : goal<=e.th[0] ? 1 : goal<=e.th[1] ? 2 : 3, b = Math.floor(goal/n), r = goal%n; return Array.from({length:n},(_,i)=>b+(i<r?1:0)); };
 const cum = (ex,goal) => { let s = 0; return split(ex,goal).map(x => s += x); };
 // Pause nach der Größe der Sätze: bis 10 Wiederholungen keine, bis 20 (auch Sekunden) 30 s, darüber 45 s
 const pauseLen = (ex,goal) => { const a = split(ex,goal); return a.length<2 || (EX[ex].k==='reps' && a[0]<=10) ? 0 : a[0]<=20 ? 30 : 45; };
@@ -411,14 +412,14 @@ const goTxt = day => curIdx(day)<0 && noLog(day) ? 'Kalorien eintragen' : day.ta
 const MAXLV = 5;
 const amount = lv => lv===1 ? '1 Übung' : lv+' Übungen'; // so viele Übungen am Tag wie das Level
 /* Das Programm: für alle gleich, fest vorgegeben. Hier lassen sich Übungen und Zahlen je Level ändern.
-   ZIEL: Tagesziel je Level (Plank in Sekunden). WOCHE: Übungen für Tag 1 bis 7. Level 1 nutzt die erste,
+   ZIEL: Tagesziel je Level (Plank in Sekunden). Mit jedem Level verdoppeln sich die Wiederholungen, nur der Plank wächst um 10 Sekunden. WOCHE: Übungen für Tag 1 bis 7. Level 1 nutzt die erste,
    Level 2 die ersten zwei und so weiter, Level 5 alle fünf. */
 const ZIEL = {
-  1:{squat:10, jack:20, pushup:5,  plank:20, situp:8, burpee:5},
-  2:{squat:15, jack:30, pushup:8,  plank:30, situp:10, burpee:6},
-  3:{squat:20, jack:40, pushup:10, plank:40, situp:15, burpee:8},
-  4:{squat:25, jack:50, pushup:12, plank:50, situp:20, burpee:10},
-  5:{squat:30, jack:60, pushup:15, plank:60, situp:25, burpee:12}
+  1:{squat:10, jack:20, pushup:5, plank:20, situp:10, burpee:5},
+  2:{squat:20, jack:40, pushup:10, plank:30, situp:20, burpee:10},
+  3:{squat:40, jack:80, pushup:20, plank:40, situp:40, burpee:20},
+  4:{squat:80, jack:160, pushup:40, plank:50, situp:80, burpee:40},
+  5:{squat:160, jack:320, pushup:80, plank:60, situp:160, burpee:80}
 };
 // Schrittziel ab Level 2, nur zur Orientierung: Der erste Tag hat 1.000 Schritte, jeder Kalendertag danach 1.000 mehr, ab dem zehnten bleibt es bei 10.000.
 const STEP = {plus:1000, max:10000};
@@ -539,8 +540,8 @@ function ensureDay(){
     const ok = dayOk(old); old.tasks = old.tasks.filter(t=>!EVE[t.ex]); delete S.ui.idx;
     if (!ok && fresh(old)) delete old.lv;
   }
-  // Noch nicht angefangen und mit weniger Übungen geplant als das Level vorsieht: neu planen
-  if (old && old.lv && fresh(old) && old.tasks.length < old.lv) delete old.lv;
+  // Noch nicht angefangen und nach älteren Vorgaben geplant: neu planen
+  if (old && old.lv && fresh(old) && (old.tasks.length < old.lv || old.tasks.some(t=>t.goal!==ZIEL[old.lv][t.ex]))) delete old.lv;
   if (old && old.lv) { if (kOn()) old.in = 1; return; }
   const day = plan(prog(S.off-1)); if (kOn()) day.in = 1;
   if (old) { day.kcal = old.kcal; day.kb = old.kb; day.steps = stepsOf(old) ?? undefined; }
@@ -958,7 +959,7 @@ function lessonHTML(){
   const name = vname(t.ex,t.v), sets = split(t.ex,t.goal), c = cum(t.ex,t.goal), sd = c.filter(x=>x<=t.done).length, p = pauseLen(t.ex,t.goal);
   const ok = t.done>=t.goal, closing = ok || t.end, x = tm[i];
   const sub = e.k==='min' ? 'Am Stück, in lockerem Tempo'
-    : sets.length>1 ? `${sets.length} Sätze: ${sets.join(' + ')}${e.k==='time'?' s':''} · ${p?p+' s Pause':'ohne Pause'}` : `1 Satz${e.k==='time'?' halten':''}`;
+    : sets.length>1 ? `${sets.length} Sätze${sets.every(x=>x===sets[0])?' zu je ':': '}${sets.every(x=>x===sets[0])?sets[0]:sets.join(' + ')}${e.k==='time'?' s':''} · ${p?p+' s Pause':'ohne Pause'}` : `1 Satz${e.k==='time'?' halten':''}`;
   let stage, foot = '';
   if (x) {
     const left = Math.max(0,Math.ceil((x.end-Date.now())/1000)), len = (x.end-x.start)/1000;
