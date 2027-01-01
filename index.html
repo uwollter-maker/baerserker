@@ -23,7 +23,7 @@
   --glass:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07));--glass2:light-dark(rgb(255 249 246/.86),rgb(36 23 20/.86));
   --stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.13));--hi:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.12));
   --track:light-dark(rgb(140 70 45/.13),rgb(255 255 255/.11));--sh:light-dark(rgb(170 70 40/.2),rgb(0 0 0/.5));
-  --a1:#f2482a;--a2:#ff8f3f;--grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --ja:#3ccf78;--nein:#ff4a50;--a1:#f2482a;--a2:#ff8f3f;--grad:linear-gradient(135deg,var(--a1),var(--a2));
   --o1:light-dark(rgb(255 104 72/.6),rgb(242 72 42/.42));--o2:light-dark(rgb(255 186 120/.7),rgb(255 143 63/.24));
   --o3:light-dark(rgb(126 196 255/.5),rgb(70 140 220/.26));--o4:light-dark(rgb(255 150 175/.45),rgb(200 70 110/.22));
   --mesh:radial-gradient(70% 45% at 0% 0%,var(--o1),transparent 70%),radial-gradient(60% 40% at 100% 18%,var(--o2),transparent 70%),radial-gradient(70% 45% at 90% 100%,var(--o3),transparent 70%),radial-gradient(60% 40% at 0% 72%,var(--o4),transparent 70%),var(--base);
@@ -239,7 +239,10 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .wbars span{display:flex;flex-direction:column;align-items:center;gap:4px}
 .wbars .up{justify-content:flex-end;border-bottom:1px solid var(--stroke)}
 .wbars i{width:22px;border-radius:4px 4px 0 0;background:var(--a2)}
-.wbars .dn i{border-radius:0 0 4px 4px;background:var(--mut)}
+.wbars .dn i{border-radius:0 0 4px 4px}
+.wbars .ja i,.wleg .ja::before{background:var(--ja)}.wbars .nein i,.wleg .nein::before{background:var(--nein)}
+.bal b.ja{color:var(--ja)}.bal b.nein{color:var(--nein)}
+.wleg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}.wleg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .wbars em{font-style:normal;font-size:12px;line-height:16px;font-weight:600;color:var(--ink)}
 .wbars small{font-size:13px;line-height:28px;font-weight:600}
 .wbars [aria-current] small{color:var(--ink);font-weight:800}
@@ -348,7 +351,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 13:52';
+const LIVE = true, VERS = '01.01.2027, 13:54';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -496,6 +499,8 @@ const per1000 = b => Math.round(stepKcal(b, 1000));
 // Liegt der Tag im eigenen Bereich? Nur als Auskunft, ohne Einfluss auf Punkte und Level
 const kRes = day => { const c = dayBal(day), k = day.kcal;
   return k > c.hi ? 'over' : k < c.lo ? 'under' : 'in'; };
+// Farbe der Kalorien-Skala: grün, wenn das Ziel eingehalten ist, sonst rot
+const kCol = day => kRes(day)==='in' ? 'ja' : 'nein', kTxt = day => ({in:'eingehalten',over:'zu viel gegessen',under:'zu wenig gegessen'})[kRes(day)];
 const tName = (t,day) => t.ex==='kcal' ? kName(day.kb || S.body) : t.ex==='steps' ? 'Schrittziel' : vname(t.ex,t.v);
 const tVal = (t,day) => t.ex==='kcal' ? (day.kcal!=null ? fmt(day.kcal)+' kcal' : 'offen') : `${fmt(t.done)} / ${fmtGoal(t.ex,t.goal)}`;
 /* Berichte: Was gegenüber dem Grundverbrauch durchs Essen und was durch Bewegung zusammenkommt.
@@ -664,10 +669,10 @@ function kLive(inp){
 
 function dayReport(day){
   const x = dayRep(day); if (!x) return '';
-  const zu = S.body.dir==='zu', row = (l,sub,v,cls='') => `<div class="${cls}"><span>${l}${sub?` <small class="mut">${sub}</small>`:''}</span><b>${v}</b></div>`;
-  return `<div class="dl glass bal">${row('Gegessen','',fmt(day.kcal)+' kcal')}
+  const zu = S.body.dir==='zu', row = (l,sub,v,cls='',col='') => `<div class="${cls}"><span>${l}${sub?` <small class="mut">${sub}</small>`:''}</span><b class="${col}">${v}</b></div>`;
+  return `<div class="dl glass bal">${row('Gegessen','',fmt(day.kcal)+' kcal')}${row('Kalorienziel','',kTxt(day),'',kCol(day))}
     ${row(zu?'Durchs Essen':x.food<0?'Durchs Essen':'Durchs Essen gespart','',sig(x.food),'sum lt')}${row('Schritte',x.c.steps==null?'nicht eingetragen':fmt(x.c.steps),sig(x.st))}${row('Übungen','',sig(x.ex))}
-    ${row((zu?'Überschuss':'Eingespart')+(day===today()?' heute':''),'',`<span class="gt">${x.net<0?'− ':''}${fmt(Math.abs(x.net))} kcal</span>`,'sum')}
+    ${row((zu?'Überschuss':'Eingespart')+(day===today()?' heute':''),'',`${x.net<0?'− ':''}${fmt(Math.abs(x.net))} kcal`,'sum',kCol(day))}
     ${x.net>0?row(zu?'Entspricht an Gewicht':'Entspricht Körperfett','','ca. '+mass(x.net)):''}</div>`;
 }
 
@@ -843,7 +848,7 @@ function weekHTML(ws, nav){
   const w = weekRep(ws), zu = S.body.dir==='zu', cur = ws===weekStart(S.off), d = (o,x) => dateAt(o).toLocaleDateString('de-DE',x);
   const xs = w.os.map(o => dayRep(S.days[dkey(o)])), top = Math.max(1,...xs.map(x=>x?x.net:0)), low = Math.max(0,...xs.map(x=>x?-x.net:0)), H = 84, k = H/Math.max(top,low);
   const bars = w.os.map((o,i) => { const x = xs[i], wd = d(o,{weekday:'short'}).replace('.',''), h = x ? Math.max(4,Math.round(Math.abs(x.net)*k)) : 0, t = x ? `${x.net<0?'−':''}${fmt(Math.abs(x.net))}` : o>S.off ? '' : '–';
-    return `<button data-a="day" data-o="${o}"${o>S.off?' disabled':''}${o===S.off?' aria-current="date"':''} aria-label="${d(o,{weekday:'long'})}: ${x?t+' kcal':o>S.off?'noch offen':'kein Eintrag'}"><span class="up" style="height:${Math.round(top*k)+20}px">${x&&x.net>=0?`<em>${t}</em><i style="height:${h}px"></i>`:x?'':`<em>${t}</em>`}</span>${low?`<span class="dn" style="height:${Math.round(low*k)+20}px">${x&&x.net<0?`<i style="height:${h}px"></i><em>${t}</em>`:''}</span>`:''}<small>${wd}</small></button>`; }).join('');
+    return `<button data-a="day" data-o="${o}"${o>S.off?' disabled':''}${o===S.off?' aria-current="date"':''} aria-label="${d(o,{weekday:'long'})}: ${x?`${t} kcal, Kalorienziel: ${kTxt(S.days[dkey(o)])}`:o>S.off?'noch offen':'kein Eintrag'}"><span class="up${x?' '+kCol(S.days[dkey(o)]):''}" style="height:${Math.round(top*k)+20}px">${x&&x.net>=0?`<em>${t}</em><i style="height:${h}px"></i>`:x?'':`<em>${t}</em>`}</span>${low?`<span class="dn${x?' '+kCol(S.days[dkey(o)]):''}" style="height:${Math.round(low*k)+20}px">${x&&x.net<0?`<i style="height:${h}px"></i><em>${t}</em>`:''}</span>`:''}<small>${wd}</small></button>`; }).join('');
   const all = repSum(Object.keys(S.days).map(offOf)), miss = w.due-w.n;
   const span = `${d(ws,{day:'numeric',month:'numeric'})} bis ${d(ws+6,{day:'numeric',month:'numeric'})}`;
   const first = weekStart(Math.min(...Object.keys(S.days).map(offOf)));
@@ -854,6 +859,7 @@ function weekHTML(ws, nav){
     : `<p>${zu?'In dieser Woche hast du nicht mehr gegessen als verbraucht. Gewicht kommt so voraussichtlich nicht dazu.':'In dieser Woche hast du mehr gegessen als verbraucht. Körperfett ging so voraussichtlich nicht verloren.'}</p>`;
   return head+`<div class="whero"><b class="gt">${w.net<0?'− ':''}${fmt(Math.abs(w.net))} kcal</b><span class="mut">${zu?'Überschuss':'eingespart'}${cur?' bisher':''}</span></div>${res}
     <div class="wbars" role="group" aria-label="${zu?'Überschuss':'Eingespart'} pro Tag in kcal">${bars}</div>
+    <p class="wleg mut"><span class="ja">Ziel eingehalten</span><span class="nein">nicht eingehalten</span></p>
     <div class="dl glass bal"><div><span>Durchs Essen</span><b>${sig(w.food)}</b></div><div><span>Schritte <small class="mut">${fmt(w.steps)}</small></span><b>${sig(w.st)}</b></div><div><span>Übungen</span><b>${sig(w.ex)}</b></div><div class="sum"><span>Insgesamt seit Beginn</span><b>${all.net<0?'− ':''}${fmt(Math.abs(all.net))} kcal${all.net>0?`<br><small class="mut">ca. ${mass(all.net)}</small>`:''}</b></div></div>
     ${miss?`<p class="mut">${miss===1?'Für 1 Tag fehlt der Eintrag. Er zählt':`Für ${miss} Tage fehlen die Einträge. Sie zählen`} hier nicht mit.</p>`:''}
     <p class="mut" style="font-size:13px">Die Waage kann etwas anderes zeigen. Wasser im Körper schwankt oft um 1 bis 2 kg, zum Beispiel durch Salz, Kohlenhydrate oder Muskelkater. ${zu?'Wie viel davon Muskeln sind, hängt vom Training ab.':'Entscheidend für das Körperfett ist, was du über Wochen einsparst.'} Gerechnet wird mit 7.000 kcal pro Kilo. Alle Werte sind Schätzungen.</p>`;
