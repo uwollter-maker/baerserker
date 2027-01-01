@@ -241,7 +241,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .wbars i{width:22px;border-radius:4px 4px 0 0;background:var(--a2)}
 .wbars .dn i{border-radius:0 0 4px 4px}
 .wbars .ja i,.wleg .ja::before{background:var(--ja)}.wbars .nein i,.wleg .nein::before{background:var(--nein)}
-.bal b.ja{color:var(--ja)}.bal b.nein{color:var(--nein)}
+.bal b.ja,.whero b.ja{color:var(--ja)}.bal b.nein,.whero b.nein{color:var(--nein)}
 .wleg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px}.wleg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .wbars em{font-style:normal;font-size:12px;line-height:16px;font-weight:600;color:var(--ink)}
 .wbars small{font-size:13px;line-height:28px;font-weight:600}
@@ -351,7 +351,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 14:10';
+const LIVE = true, VERS = '01.01.2027, 14:15';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -854,7 +854,7 @@ function weekHTML(ws, nav){
   const res = w.net>0
     ? `<p class="wfat glass"><span>${zu?'Voraussichtlich zugenommen':'Voraussichtlich verlorenes Körperfett'}</span><b>ca. ${mass(w.net)}</b></p>`
     : `<p>${zu?'In dieser Woche hast du nicht mehr gegessen als verbraucht. Gewicht kommt so voraussichtlich nicht dazu.':'In dieser Woche hast du mehr gegessen als verbraucht. Körperfett ging so voraussichtlich nicht verloren.'}</p>`;
-  return head+`<div class="whero"><b class="gt">${w.net<0?'− ':''}${fmt(Math.abs(w.net))} kcal</b><span class="mut">${zu?'Überschuss':'eingespart'}${cur?' bisher':''}</span></div>${res}
+  return head+`<div class="whero"><b class="${w.net>0?'ja':'nein'}">${w.net<0?'− ':''}${fmt(Math.abs(w.net))} kcal</b><span class="mut">${zu?'Überschuss':'eingespart'}${cur?' bisher':''}</span></div>${res}
     <div class="wbars" role="group" aria-label="${zu?'Überschuss':'Eingespart'} pro Tag in kcal">${bars}</div>
     <p class="wleg mut"><span class="ja">Ziel eingehalten</span><span class="nein">nicht eingehalten</span></p>
     <div class="dl glass bal"><div><span>Durchs Essen</span><b>${sig(w.food)}</b></div><div><span>Schritte <small class="mut">${fmt(w.steps)}</small></span><b>${sig(w.st)}</b></div><div><span>Übungen</span><b>${sig(w.ex)}</b></div><div class="sum"><span>Insgesamt seit Beginn</span><b>${all.net<0?'− ':''}${fmt(Math.abs(all.net))} kcal${all.net>0?`<br><small class="mut">ca. ${mass(all.net)}</small>`:''}</b></div></div>
