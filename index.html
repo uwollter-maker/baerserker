@@ -348,7 +348,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 13:38';
+const LIVE = true, VERS = '01.01.2027, 13:41';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -1135,6 +1135,15 @@ const grpTxt = () => `Bärserker-Wettkampf: Kopier diese ganze Nachricht und fü
 /* Admin: Nur wer den Admin-Code eingegeben hat, kann andere entfernen. Der Code steht nicht im Programm, geprüft wird er von den Regeln des Online-Speichers.
    Unter a/<Wettkampf>/<Person> liegt die Sperre. Gesperrte können ihren Stand nicht mehr hochladen und verschwinden bei allen. */
 const readAdm = t => { const m = /BAERA\.([A-Za-z0-9]{32})\.([a-z0-9]{4})/.exec(String(t)); return m && sum4(m[1])===m[2] ? m[1] : ''; };
+// Der erste Admin-Code wird unter k/<Wettkampf> hinterlegt und lässt sich danach weder lesen noch ändern. Die Probe mit der Nummer 0 zeigt, ob der Code stimmt.
+async function setAdm(k){
+  const g = S.grp, no = t => { const x = $('#c-err'); if (x) { x.textContent = t; x.hidden = false; } };
+  try {
+    try { await net('', 'PUT', k, 'k'); } catch (e) { if (e.message!=='zu') throw e; }
+    await net('/000000000000', 'PUT', {k, x:false}, 'a');
+    if (S.grp!==g) return; S.adm = k; save(); closeSheet(); render(); toast('Du bist jetzt Admin und kannst Leute entfernen.');
+  } catch (e) { no(e.message==='zu' ? 'Dieser Admin-Code gilt hier nicht.' : 'Keine Verbindung. Versuch es später noch einmal.'); }
+}
 const canDel = () => !S.grp || !!S.adm;
 async function banPeer(id, n, x){
   try {
@@ -1356,7 +1365,7 @@ function act(a,el){
     case 'cleave2': leaveGrp(); return;
     case 'cadd': {
       const ad = SYNC && readAdm($('#c-in').value);
-      if (ad) { if (!S.grp) { const x = $('#c-err'); x.textContent = 'Tritt zuerst dem Wettkampf bei. Danach kannst du den Admin-Code einfügen.'; x.hidden = false; return; } S.adm = ad; closeSheet(); toast('Admin-Code gespeichert. Du kannst jetzt Leute entfernen.'); break; }
+      if (ad) { if (!S.grp) { const x = $('#c-err'); x.textContent = 'Tritt zuerst dem Wettkampf bei. Danach kannst du den Admin-Code einfügen.'; x.hidden = false; return; } setAdm(ad); return; }
       const g = SYNC && readGrp($('#c-in').value);
       if (g && !S.grp) { openSheet(`<h2>Wettkampf beitreten?</h2><p>Ab jetzt gleichen sich eure Stände von selbst ab. Dafür liegen dein <b>Name</b>, dein <b>Level</b> und deine <b>Punkte pro Tag</b> in einem Online-Speicher bei Google. Sehen kann sie nur, wer den Wettkampf-Code hat.</p><p class="mut">Gewicht, Kalorien, Schritte und dein Profil bleiben auf deinem Handy. Du kannst jederzeit wieder aussteigen.</p><button class="btn" data-a="cjoin" data-g="${g}">Beitreten</button><button class="link" data-a="close">Abbrechen</button>`); return; }
       const er = g ? (g===S.grp ? 'Bei diesem Wettkampf bist du schon dabei.' : 'Du bist schon in einem Wettkampf. Verlass ihn zuerst.') : addPeer($('#c-in').value); if (er) { const x = $('#c-err'); x.textContent = er; x.hidden = false; return; } closeSheet(); toast('Stand übernommen.'); break; }
