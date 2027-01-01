@@ -348,7 +348,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 13:41';
+const LIVE = true, VERS = '01.01.2027, 13:49';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -406,13 +406,13 @@ const EVE = {kcal:1, steps:1};
 const curIdx = day => day.tasks.findIndex(t=>!t.fin);
 const goTxt = day => curIdx(day)<0 && noLog(day) ? 'Kalorien eintragen' : day.tasks.some(t=>t.fin||t.done>0) ? 'Nächste Aufgabe' : 'Heute starten';
 
-/* Wochen-Level: 7 geschaffte Tage am Stück bringen das nächste Level, ab Level 3 mit einer Übung mehr am Tag.
+/* Wochen-Level: 7 geschaffte Tage am Stück bringen das nächste Level und eine Übung mehr am Tag.
    Alles wird aus den Tagen berechnet, damit spätere Korrekturen am selben Tag stimmen. */
 const MAXLV = 5;
-const exN = lv => Math.max(1, lv-1), amount = lv => exN(lv)===1 ? '1 Übung' : exN(lv)+' Übungen';
+const amount = lv => lv===1 ? '1 Übung' : lv+' Übungen'; // so viele Übungen am Tag wie das Level
 /* Das Programm: für alle gleich, fest vorgegeben. Hier lassen sich Übungen und Zahlen je Level ändern.
-   ZIEL: Tagesziel je Level (Plank in Sekunden). WOCHE: Übungen für Tag 1 bis 7. Level 1 und 2 nutzen die erste,
-   Level 3 die ersten zwei, Level 4 die ersten drei, Level 5 alle vier. */
+   ZIEL: Tagesziel je Level (Plank in Sekunden). WOCHE: Übungen für Tag 1 bis 7. Level 1 nutzt die erste,
+   Level 2 die ersten zwei und so weiter, Level 5 alle fünf. */
 const ZIEL = {
   1:{squat:10, jack:20, pushup:5,  plank:20, situp:8, burpee:5},
   2:{squat:15, jack:30, pushup:8,  plank:30, situp:10, burpee:6},
@@ -423,7 +423,7 @@ const ZIEL = {
 // Schrittziel ab Level 2, nur zur Orientierung: Der erste Tag hat 1.000 Schritte, jeder Kalendertag danach 1.000 mehr, ab dem zehnten bleibt es bei 10.000.
 const STEP = {plus:1000, max:10000};
 const stepGoal = o => (S.days[dkey(o)]?.lv||0)<2 ? 0 : Math.min(STEP.max, (o-Math.min(...Object.keys(S.days).filter(k=>S.days[k].lv>=2).map(offOf))+1)*STEP.plus);
-const WOCHE = [['squat','pushup','plank','jack'],['jack','situp','squat','burpee'],['pushup','squat','burpee','situp'],['plank','jack','pushup','situp'],['squat','burpee','situp','plank'],['situp','jack','squat','pushup'],['burpee','plank','jack','pushup']];
+const WOCHE = [['squat','pushup','plank','jack','situp'],['jack','situp','squat','burpee','plank'],['pushup','squat','burpee','situp','jack'],['plank','jack','pushup','situp','burpee'],['squat','burpee','situp','plank','pushup'],['situp','jack','squat','pushup','plank'],['burpee','plank','jack','pushup','squat']];
 const offOf = key => { const [y,m,d] = key.split('-').map(Number); return Math.round((new Date(y,m-1,d,12)-dateAt(0))/864e5); };
 const firstLv = () => Math.min(...Object.keys(S.days).filter(k=>S.days[k].lv).map(offOf));
 function prog(upto){
@@ -527,8 +527,8 @@ function sample(){
   return upBody(s);
 }
 
-// Level 1 und 2: eine Übung, danach mit jedem Level eine mehr. Kalorien und Schritte sind keine Aufgaben.
-const plan = ({lv, run}) => ({lv, tasks:WOCHE[run%7].slice(0, exN(lv)).map(ex=>mk(ex,lv))});
+// So viele Übungen wie das Level. Kalorien und Schritte sind keine Aufgaben.
+const plan = ({lv, run}) => ({lv, tasks:WOCHE[run%7].slice(0, lv).map(ex=>mk(ex,lv))});
 
 function ensureDay(){
   const k = dkey(S.off), old = S.days[k];
@@ -539,6 +539,8 @@ function ensureDay(){
     const ok = dayOk(old); old.tasks = old.tasks.filter(t=>!EVE[t.ex]); delete S.ui.idx;
     if (!ok && fresh(old)) delete old.lv;
   }
+  // Noch nicht angefangen und mit weniger Übungen geplant als das Level vorsieht: neu planen
+  if (old && old.lv && fresh(old) && old.tasks.length < old.lv) delete old.lv;
   if (old && old.lv) { if (kOn()) old.in = 1; return; }
   const day = plan(prog(S.off-1)); if (kOn()) day.in = 1;
   if (old) { day.kcal = old.kcal; day.kb = old.kb; day.steps = stepsOf(old) ?? undefined; }
@@ -1047,7 +1049,7 @@ function obHTML(){
   const fld = (id,l,mode,ph) => `<label class="fl">${l}<input id="o-${id}" type="number" inputmode="${mode}" ${id==='w'?'step="0.1"':''} value="${OB[id]}" placeholder="${ph}"${e[0]===id?' aria-invalid="true" aria-describedby="o-err"':''}></label>`;
   const err = `<p id="o-err" class="oerr" role="alert"${e[1]?'':' hidden'}>${e[1]||''}${e[0]==='thin'?' <button type="button" class="link" data-a="obdir" data-v="zu">Auf Zunehmen wechseln</button>':''}</p>`;
   const [stage, foot] = k==='intro'
-    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="600" height="901"><p class="say glass">Ich bin der Bärserker. Ich beleidige dich so lange, bis du trainierst. Und wehe, du drückst dich, du Faulpelz!</p></div><h1 class="gt">Bärserker</h1><p>Du startest mit einer Übung am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level wird es mehr. Was drankommt, siehst du erst am Tag selbst.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
+    ? [`<div class="bear m0"><img src="${BEAR}" alt="Bär mit Stirnband und Sportkleidung" width="600" height="901"><p class="say glass">Ich bin der Bärserker. Ich beleidige dich so lange, bis du trainierst. Und wehe, du drückst dich, du Faulpelz!</p></div><h1 class="gt">Bärserker</h1><p>Du startest mit einer Übung am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level kommt eine Übung dazu. Was drankommt, siehst du erst am Tag selbst.</p><p class="mut">Zuerst brauche ich ein paar Angaben von dir, damit deine Kalorien richtig berechnet werden.</p>${installHint()}`, nx('Profil anlegen')]
     : k==='dir' ? [`<div class="pict glass" aria-hidden="true">${PICT.kcal}</div><h1>Was ist dein Ziel?</h1><p class="mut">Deine Kalorien trägst du von Anfang an jeden Tag ein. Schritte sind freiwillig.</p>
       <div class="opts1" style="width:100%"><button class="btn ${OB.dir==='ab'?'':'gl'}" data-a="obdir" data-v="ab">Abnehmen</button><button class="btn ${OB.dir==='zu'?'':'gl'}" data-a="obdir" data-v="zu">Zunehmen</button></div>`,
        nx()]
@@ -1076,7 +1078,7 @@ function zieleHTML(){
   return `<div class="stack">
     ${kc}
     ${weightProfile()}
-    <div class="card glass"><h2>Deine Level</h2><p class="mut">Du startest mit einer Übung am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level wird es mehr. Was drankommt, siehst du erst am Tag selbst.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen am Stück bekommst du einen Joker. Damit kaufst du dich einen Tag frei und musst nichts machen. Der Tag zählt trotzdem voll, deine Serie läuft weiter. Jeder Joker gilt nur einmal.</small></span></div><div class="ladder">${ladder}</div></div>
+    <div class="card glass"><h2>Deine Level</h2><p class="mut">Du startest mit einer Übung am Tag. Nach 7 geschafften Tagen am Stück steigst du auf, und mit jedem Level kommt eine Übung dazu. Was drankommt, siehst du erst am Tag selbst.</p><div class="jrow on">${ICO.joker}<span><b>Joker</b><small>Nach 7 geschafften Tagen am Stück bekommst du einen Joker. Damit kaufst du dich einen Tag frei und musst nichts machen. Der Tag zählt trotzdem voll, deine Serie läuft weiter. Jeder Joker gilt nur einmal.</small></span></div><div class="ladder">${ladder}</div></div>
     ${LIVE?liveHTML():demoHTML()}
   </div>`;
 }
