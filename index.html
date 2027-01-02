@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#07080b">
 <title>Bärserker</title>
 <meta name="description" content="Bärserker: tägliche Übungen mit einem Bären, der keine Ausreden gelten lässt.">
 <meta name="robots" content="noindex,nofollow">
@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..900;1,800..900&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{color-scheme:dark;
-  --base:#0a0a0a;--ink:#fff;--mut:#aaa6a3;--glass:#141414;--glass2:#161616;--stroke:rgb(255 255 255/.11);--hi:transparent;--track:#272727;--sh:rgb(0 0 0/.6);
+  --base:#07080b;--ink:#fff;--mut:#aaa6a3;--glass:#17181b;--glass2:#1a1b1e;--l1:linear-gradient(180deg,#1e1f23,#141518);--l2:linear-gradient(180deg,#333438,#2b2c30);--stroke:rgb(255 255 255/.16);--lift:inset 0 1px 0 rgb(255 255 255/.07),0 10px 22px -10px #000;--hi:transparent;--track:#272727;--sh:rgb(0 0 0/.6);
   --ja:#4fd67f;--nein:#ff4d55;--a1:#fb6505;--a2:#ff7a1f;--grad:linear-gradient(#fb6505,#fb6505);--mesh:var(--base);
   --disp:italic 900 1em/1 'Figtree',system-ui,sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -33,7 +33,8 @@ p{margin:0}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--a2);outline-offset:3px}
 .mut{color:var(--mut);font-size:15px}
-.glass{background:var(--glass);border:1px solid var(--stroke);box-shadow:none}
+.glass{background:var(--l1);border:1px solid var(--stroke);box-shadow:var(--lift)}
+.card .glass,.sheet .glass,.card .trow,.card .btn.gl,.sheet .btn.gl,.cut .trow,.cut .btn.gl,.prop .btn.gl,.tile .btn.gl{background:var(--l2);box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
 .card{border-radius:18px;padding:18px;display:grid;gap:12px}
 .gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 
@@ -53,7 +54,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pills{display:flex;gap:6px;flex:none}
 .pill{display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .pill svg{width:18px;height:18px}
-.tabbar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:0;width:min(460px,100%);padding:4px 12px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#121212;border-width:1px 0 0;border-radius:18px 18px 0 0}
+.tabbar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:0;width:min(460px,100%);padding:4px 12px env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#141518;border-width:1px 0 0;border-radius:18px 18px 0 0}
 .tabbar button{position:relative;border:0;background:none;min-height:62px;display:grid;place-items:center;align-content:center;gap:3px;font-size:13px;font-weight:600;color:#e8e5e3;padding:6px 0 8px}
 .tabbar svg{width:25px;height:25px}
 .tabbar button[aria-current=page]{color:var(--a2);font-weight:700}
@@ -61,7 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 .btn{min-height:56px;padding:0 22px;border-radius:999px;border:0;background:var(--grad);color:#fff;font-weight:800;font-size:17px;transition:transform .12s}
 .btn:active{transform:scale(.97)}
-.btn.gl{background:var(--glass);color:var(--ink);border:1px solid var(--stroke);box-shadow:none;transition:none}
+.btn.gl{background:var(--l2);color:var(--ink);border:1px solid var(--stroke);box-shadow:none;transition:none}
 .btn.gl:active{transform:none;opacity:.75}
 .btn.round{width:56px;padding:0;font-size:26px;line-height:1;flex:none}
 .btn.sm{min-height:44px;font-size:15px;padding:0 16px}
@@ -269,6 +270,8 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .fr>b{font-size:20px;font-weight:800}
 
 /* Level */
+.lvb.glass{background:rgb(251 101 5/.13);border-color:rgb(251 101 5/.38);box-shadow:none}
+.card .lvb.glass{background:rgb(251 101 5/.13)}
 .lvh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .lvb{padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px;white-space:nowrap}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;gap:4px}
@@ -338,24 +341,34 @@ textarea{width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--
 .cut{position:relative;isolation:isolate;border-radius:16px;padding:16px;display:grid;gap:12px}
 .cut::before,.cut::after{content:'';position:absolute;z-index:-1;border-radius:0 0 16px 16px;clip-path:polygon(0 15px,15px 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%)}
 .cut::before{inset:0;background:linear-gradient(var(--a1),rgb(251 101 5/.5) 45%,rgb(251 101 5/.42))}
-.cut::after{inset:1.2px;background:#121212}
+.cut::after{inset:1.2px;background:var(--l1)}
 .cut .cap{font-size:14px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
 .cut .lvh{align-items:center;min-height:30px}
 .chip{padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px;background:#2a211b;color:var(--a2);white-space:nowrap}
 .big1{border:0;background:none;padding:0;text-align:left;font-size:clamp(25px,8.3vw,33px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin-top:-10px}
 .btn .arr{width:21px;height:21px;margin-left:10px;vertical-align:-4px}
-.stats{display:grid;gap:12px;border-top:1px solid rgb(255 255 255/.24);padding:14px 2px 0}
-.stats .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
-.stats .two>div{display:grid;align-content:start;gap:2px;position:relative}
-.stats .two>div+div{padding-left:16px}
-.stats .two>div+div::before{content:'';position:absolute;left:0;top:2px;height:56px;border-left:1px solid rgb(255 255 255/.22)}
-.stats .k{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
-.stats .k svg{width:19px;height:19px;flex:none}
-.stats .v{font-size:clamp(25px,8vw,32px);font-weight:800;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.stats .two>div+div .v{font-size:clamp(22px,6.6vw,27px);line-height:1.4}
-.stats .d{font-size:15px;font-weight:600}.stats .d.ja{color:var(--ja)}.stats .d.nein{color:var(--nein)}
-.stats small{font-size:13px;color:var(--mut)}
-.stats .sp{text-align:left;border:0;background:none;padding:0;width:100%;display:block}
+.wcard .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:center}
+.wcard .two>div{display:grid;justify-items:start;gap:4px;min-width:0}
+.wcard .two .sp{border:0;border-left:1px solid rgb(255 255 255/.14);background:none;padding:4px 0 4px 14px;width:100%;display:block;text-align:left}
+.k{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;line-height:1.25}
+.k svg{width:23px;height:23px;flex:none}
+.v{font-size:clamp(29px,9.4vw,38px);font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wcard .d{font-size:14px;font-weight:700;padding:3px 9px;border-radius:9px;background:#2b2c31;white-space:nowrap}.wcard .d.ja{color:var(--ja);background:#12331f}.wcard .d.nein{color:#ff737a;background:#3a171a}
+.wcard small,.tile small,.ueb small{font-size:13.5px;line-height:1.35;color:var(--mut)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wcard .duo .btn{padding:0 8px;font-size:clamp(13px,3.75vw,15px);font-weight:700;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.wcard .duo .btn svg{width:17px;height:17px;flex:none;margin:0}
+.tile{border-radius:18px;padding:15px 12px;display:grid;align-content:start;gap:5px;min-width:0}
+.tile .k{font-size:16px}
+.tile b{font-size:clamp(20px,6vw,25px);font-weight:800;line-height:30px;letter-spacing:-.01em;white-space:nowrap}.tile b.lg{font-size:clamp(15px,4.75vw,20.5px);letter-spacing:-.02em}
+.tile .btn{margin-top:6px;padding:0 10px}
+.tile.on{border-color:rgb(251 101 5/.55)}.tile.on .k svg{color:var(--a2)}
+.ueb{display:grid;gap:12px;margin-top:8px}
+.ueb .lvh{align-items:center}.ueb .lvh h2{font-size:clamp(23px,7vw,28px)}
+.ueb .oh{display:grid;gap:2px;padding:0 4px}
+.ueb .kz{gap:4px}.ueb .kz .k svg{color:var(--a2)}.ueb .kz .v{font-size:clamp(34px,11.5vw,46px);color:var(--a2)}.ueb .kz small{font-size:15px}
+.ueb .fn{text-align:center;font-size:13px;color:var(--mut)}
+@media (max-width:359px){.wcard{padding:14px}.wcard .two{gap:10px}.wcard .two .sp{padding-left:10px}.wcard .d{font-size:13px;padding:3px 7px}.wcard .duo .btn svg{display:none}.wcard .sp small{font-size:12.5px}.tile .btn{font-size:14px;padding:0 4px}}
 .spark{display:block;width:100%;height:auto;overflow:visible}.spark polyline{fill:none;stroke:var(--a1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.spark circle{fill:var(--a1)}
 </style>
 </head>
@@ -390,7 +403,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '02.01.2027, 12:03';
+const LIVE = true, VERS = '02.01.2027, 14:16';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -405,6 +418,8 @@ const ICO = {
   again:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5"/></svg>',
   joker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path fill="currentColor" stroke="none" d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5-3.1-1.8-3.1 1.8.7-3.5L7 10.6l3.5-.4z"/></svg>',
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 20.5c.5-4.2 3.4-6.5 7.5-6.5s7 2.3 7.5 6.5"/><circle cx="12" cy="7.5" r="4"/></svg>',
+  fork:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v5.500a3.500 3.500 0 0 0 7 0V3M7.500 3v18M17 13.500V3c2.600 1.600 3.600 4.500 3.600 7.500 0 1.800-1 3-3.600 3zM17 13.500V21"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/></svg>',
   arrow:'<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13.5 5.5L20 12l-6.5 6.5"/></svg>',
   scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 8.5c2.4-1.6 5.6-1.6 8 0M12 11l1.6-3.2"/></svg>',
   logo:'<svg viewBox="0 0 40 28" aria-hidden="true"><path fill="#fb6505" d="M14 2h10L10 26H0zM29 2h10l-6.400 11h-10z"/><path fill="#fb6505" opacity=".75" d="M20.800 16h10L25 26H15z"/></svg>',
@@ -856,7 +871,7 @@ function spark(L){
 }
 function weightCard(){
   if (!kOn()) return '';
-  const L = wts(), t = L.find(x=>x.o===S.off), first = L[0], last = L[L.length-1], low = thin(S.body), st = streak(), g = spark(L);
+  const L = wts(), t = L.find(x=>x.o===S.off), first = L[0], last = L[L.length-1], low = thin(S.body), g = spark(L);
   // Immer sichtbar: aktuelles Gewicht und der Unterschied zum Startgewicht (erster Eintrag)
   const df = last ? Math.round((last.w-first.w)*10)/10 : 0, col = !df ? '' : (df<0)===(S.body.dir!=='zu') ? 'ja' : 'nein';
   const now = last ? `<b class="v">${kg1(last.w)} kg</b><span class="d ${col}">${dkg(df)} kg seit Start</span><small>Start: ${kg1(first.w)} kg am ${dm(first.o)}</small>${last===t||last===first?'':`<small>Zuletzt gewogen am ${dm(last.o)}</small>`}` : '<b class="v">–</b>';
@@ -864,8 +879,8 @@ function weightCard(){
     ? `<label class="fl">Gewicht heute (kg)<input id="w-in" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="${t?String(t.w).replace('.',','):''}" placeholder="z. B. ${kg1((last||{w:S.body.w}).w)}"></label>
        <p class="mut" style="font-size:13px">Am besten jeden Morgen vor dem Frühstück wiegen.</p>
        <button class="btn full" data-a="wsave">Gewicht speichern</button>`
-    : `<div class="row"><button class="btn gl sm" data-a="wedit">${t?'Gewicht ändern':'Gewicht eintragen'}</button><button class="btn gl sm" data-a="wshow">Verlauf ansehen</button></div>`;
-  return `<section class="stats" id="wcard"><div class="two"><div><h2 class="k">${ICO.scale}Dein Gewicht</h2>${now}</div><div><h2 class="k">${ICO.flame}Serie</h2><b class="v">${st} ${st===1?'Tag':'Tage'}</b>${g?`<button class="sp" data-a="wshow" aria-label="Gewichtsverlauf ansehen">${g}<small>Gewichtsverlauf</small></button>`:''}</div></div>${form}${low?'<p>Dein Gewicht ist für weiteres Abnehmen zu niedrig. Stell dein Ziel im Profil um und sprich im Zweifel mit deiner Ärztin oder deinem Arzt.</p>':''}</section>`;
+    : `<div class="duo"><button class="btn gl sm" data-a="wedit">${ICO.pen}${t?'Gewicht ändern':'Eintragen'}</button><button class="btn gl sm" data-a="wshow">${ICO.arrow}Verlauf ansehen</button></div>`;
+  return `<section class="card glass wcard" id="wcard"><h2 class="k">${ICO.scale}Dein Gewicht</h2><div class="two"><div>${now}</div>${g?`<button class="sp" data-a="wshow" aria-label="Gewichtsverlauf ansehen">${g}<small>Gewichtsverlauf</small></button>`:''}</div>${form}${low?'<p>Dein Gewicht ist für weiteres Abnehmen zu niedrig. Stell dein Ziel im Profil um und sprich im Zweifel mit deiner Ärztin oder deinem Arzt.</p>':''}</section>`;
 }
 let WP = [];
 function wChart(L){
@@ -946,11 +961,13 @@ function kcalCard(day){
   const c = dayBal(day), k = day.kcal, sn = stepsOf(day), sg = stepGoal(S.off);
   const row = (a,on,name,small) => `<button class="trow ${on?'ok':''}" data-a="${a}"><i>${on?ICO.check:'+'}</i><span>${name}</span><small>${small}</small></button>`;
   const rows = `<div class="trows">${row('log',k!=null,k==null?'Kalorien':fmt(k)+' kcal',k==null?'eintragen':'ändern')}${row('steplog',sn!=null,(sn==null?'Schritte':fmt(sn)+' Schritte')+(sg?` <small>Ziel ${fmt(sg)}</small>`:''),sn==null?'eintragen':'ändern')}</div>`;
-  return `<div class="card glass"><div class="lvh"><h2>Dein Überblick</h2><span class="lvb glass"><span class="gt">Nur für dich</span></span></div>
-    <p class="mut">Kalorien und Schritte sind freiwillig. Punkte, Level und Wettkampf hängen nur von deinen Übungen ab.</p>
-    ${k==null?maxHTML(day,''):''}${rows}${k==null?'':`${dayReport(day)||balRows(c,k)}<p>${verdict(day)}</p>`}
+  const sn0 = k!=null ? '' : sn!=null ? 'Deine Schritte sind eingerechnet.' : c.lim ? 'Schritte vergrößern zuerst dein Defizit, danach steigt das Kalorienziel.' : `Mit deinen Schritten steigt das Kalorienziel, je 1.000 um rund ${fmt(per1000(S.body))} kcal.`;
+  return `<section class="ueb"><div class="oh"><div class="lvh"><h2>Dein Überblick</h2><span class="lvb glass"><span class="gt">Nur für dich</span></span></div><p class="mut">Kalorien und Schritte sind freiwillig.</p></div>
+    <div class="card glass kz"><h3 class="k">${ICO.fork}Dein Kalorienziel</h3><b class="v">${fmt(c.zu?c.lo:c.hi)} kcal</b><small>${c.zu?`mindestens, ${fmt(c.g)} kcal über deinem Verbrauch`:c.lim?`${fmt(c.burn-c.hi)} kcal unter deinem Verbrauch. Mehr Defizit gibt die App heute nicht vor, damit du genug isst.`:`${fmt(c.g)} kcal unter deinem Verbrauch`}</small></div>
+    <p class="fn">Punkte und Level zählen nur über Übungen.</p>
+    <div class="card glass">${rows}${sn0?`<p class="mut" style="font-size:14px">${sn0}</p>`:''}${k==null?'':`${dayReport(day)||balRows(c,k)}<p>${verdict(day)}</p>`}
     <details class="calc"><summary class="link">Rechnung ansehen</summary>${balRows(c,k??null)}</details>
-    <p class="mut" style="font-size:13px">Alle Werte sind grobe Schätzungen. 7.000 kcal entsprechen etwa 1 kg Körperfett.</p></div>`;
+    <p class="mut" style="font-size:13px">Alle Werte sind grobe Schätzungen. 7.000 kcal entsprechen etwa 1 kg Körperfett.</p></div></section>`;
 }
 
 function levelCard(day){
@@ -960,8 +977,9 @@ function levelCard(day){
     : left===0 ? `Alle 7 Tage geschafft. Ab morgen bist du in Level ${lv+1}.`
     : `Noch ${left} ${left===1?'geschaffter Tag':'geschaffte Tage am Stück'} bis Level ${lv+1}.`;
   const jk = hasJk(S.off), jn = jkLeft(), gap = jkGap(), J = n => n===1 ? '1 Joker' : n+' Joker';
-  const jrow = gap ? `<div class="prop glass"><b>${gap.gap.length===1?'Gestern nicht geschafft':`${gap.gap.length} Tage nicht geschafft`}</b><p class="mut">Mit ${gap.gap.length===1?'einem Joker':gap.gap.length+' Jokern'} bleibt deine Serie von ${gap.run} ${gap.run===1?'Tag':'Tagen'} erhalten. Das geht nur noch heute.</p><div class="row"><button class="btn sm" data-a="jkgap">Joker einsetzen</button><button class="btn gl sm" data-a="jkno">Neu anfangen</button></div></div>`
-    : `<div class="jrow${jn||jk?' on':''}">${ICO.joker}<span><b>${jk?'Joker-Tag':jn?J(jn):'Kein Joker'}</b><small>${jk?'Heute hast du frei. Der Tag zählt trotzdem.':jn?(jn===1?'Damit kaufst du dich einen Tag frei.':'Jeder kauft dich einen Tag frei.'):'Nach 7 geschafften Tagen am Stück bekommst du einen.'}</small></span>${jk?'<button class="btn gl sm" data-a="jkback">Zurücknehmen</button>':jn&&!ok&&streak()?'<button class="btn gl sm" data-a="jk">Einsetzen</button>':''}</div>`;
+  const st = streak(), prop = gap ? `<div class="prop glass"><b>${gap.gap.length===1?'Gestern nicht geschafft':`${gap.gap.length} Tage nicht geschafft`}</b><p class="mut">Mit ${gap.gap.length===1?'einem Joker':gap.gap.length+' Jokern'} bleibt deine Serie von ${gap.run} ${gap.run===1?'Tag':'Tagen'} erhalten. Das geht nur noch heute.</p><div class="row"><button class="btn sm" data-a="jkgap">Joker einsetzen</button><button class="btn gl sm" data-a="jkno">Neu anfangen</button></div></div>` : '';
+  const duo = `<div class="duo"><section class="tile glass"><h2 class="k">${ICO.flame}Deine Serie</h2><b>${st} ${st===1?'Tag':'Tage'}</b><small>${st?'Bleib dran!':'Leg heute los!'}</small></section>
+    <section class="tile glass${jn||jk?' on':''}"><h2 class="k">${ICO.joker}Joker</h2><b${jk||!jn?' class="lg"':''}>${jk?'Heute frei':jn?J(jn):'Noch kein Joker'}</b><small>${jk?'Der Tag zählt trotzdem.':jn?(jn===1?'Damit hast du einen Tag frei.':'Jeder gibt dir einen Tag frei.'):'Nach 7 Tagen in Folge'}</small>${jk?'<button class="btn gl sm" data-a="jkback">Zurücknehmen</button>':jn&&!ok&&st&&!gap?'<button class="btn gl sm" data-a="jk">Einsetzen</button>':''}</section></div>`;
   const rows = day.tasks.map((t,i)=>{ const st = tOk(t) ? 'ok' : t.fin ? 'no' : ''; return `<button class="trow ${st}" data-a="task" data-i="${i}"><i>${st==='ok'?ICO.check:i+1}</i><span>${bearEx({...t,done:0})}</span><small>${st==='ok'?'geschafft':st==='no'?'nachholen':'offen'}</small></button>`; }).join('');
   const one = day.tasks.length===1 && !day.tasks[0].fin;
   return `<section class="lvl"><div class="lvh"><h2 class="lvbig">Level <span class="gt">${lv}</span></h2><span>${cnt} von 7 Tagen</span></div>
@@ -970,7 +988,7 @@ function levelCard(day){
     <section class="cut"><div class="lvh"><h2 class="cap">Heute</h2><span class="chip">${amount(day.tasks.length)}</span></div>
     ${one?`<button class="big1" data-a="task" data-i="0">${bearEx({...day.tasks[0],done:0})}</button>`:`<div class="trows">${rows}</div>`}
     ${dayDone(day)?'':`<button class="btn full${jk?' gl':''}" data-a="node" data-o="${S.off}">${jk?'Trotzdem Aufgaben machen':goTxt(day)+ICO.arrow}</button>`}
-    ${any?'<button class="link" data-a="today0" data-only="1" style="min-height:36px">Übungen zurücksetzen</button>':''}</section>${gap||jk?jrow:''}`+'<!--j-->'+(gap||jk?'':jrow);
+    ${any?'<button class="link" data-a="today0" data-only="1" style="min-height:36px">Übungen zurücksetzen</button>':''}</section>${prop}<!--j-->${duo}`;
 }
 
 function pfadHTML(){
