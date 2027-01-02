@@ -211,6 +211,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--a1);min-height:0;
 .whero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .whero b{font-size:40px;font-weight:900;line-height:1.05}
 .wfat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:18px}
+.wnow .wdiff{font-size:18px;font-weight:800;white-space:nowrap}
 .wfat b{font-size:20px;font-weight:800;white-space:nowrap;flex:none}
 .bal b{flex:none}
 
@@ -351,7 +352,7 @@ const EX = {
   kcal:{n:'Kalorien',g:'kcal',k:'kcal',v:['Kalorien'],tip:''}
 };
 // true: echte App für den Wettkampf (ohne Demo und Beispielpersonen). Das Skript build.py setzt den Wert.
-const LIVE = true, VERS = '01.01.2027, 14:15';
+const LIVE = true, VERS = '02.01.2027, 11:54';
 // Adresse des Online-Speichers für den Wettkampf. Leer: Stände werden nur als Nachricht verschickt.
 const SYNC = 'https://baerserker-default-rtdb.europe-west1.firebasedatabase.app';
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
@@ -799,13 +800,15 @@ function wWeek(ws, L){
 }
 function weightCard(){
   if (!kOn()) return '';
-  const L = wts(), t = L.find(x=>x.o===S.off), prev = L.filter(x=>x.o<S.off).pop(), low = thin(S.body);
-  const body = t && !S.ui.wedit
-    ? `<div class="wnow"><b class="gt">${kg1(t.w)} kg</b>${prev?`<span class="mut">${dkg(t.w-prev.w)} kg seit ${dm(prev.o)}</span>`:'<span class="mut">Dein Startgewicht</span>'}</div>
-       <div class="row"><button class="btn gl sm" data-a="wedit">Ändern</button><button class="btn gl sm" data-a="wshow">Verlauf ansehen</button></div>`
-    : `<p class="mut">Am besten jeden Morgen vor dem Frühstück wiegen.${prev?` Zuletzt ${kg1(prev.w)} kg am ${dm(prev.o)}`:''}</p>
-       <label class="fl">Gewicht heute (kg)<input id="w-in" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="${t?String(t.w).replace('.',','):''}" placeholder="z. B. ${kg1((t||prev||{w:S.body.w}).w)}"></label>
-       <button class="btn full" data-a="wsave">Gewicht speichern</button>`;
+  const L = wts(), t = L.find(x=>x.o===S.off), first = L[0], last = L[L.length-1], low = thin(S.body);
+  // Immer sichtbar: aktuelles Gewicht und der Unterschied zum Startgewicht (erster Eintrag)
+  const now = last ? `<div class="wnow"><b class="gt">${kg1(last.w)} kg</b><span><b class="wdiff">${dkg(last.w-first.w)} kg</b> <span class="mut">seit dem Start</span></span></div>
+       <p class="mut">Startgewicht: ${kg1(first.w)} kg am ${dm(first.o)}${last===t||last===first?'':`<br>Zuletzt gewogen am ${dm(last.o)}`}</p>` : '';
+  const body = now + (t && !S.ui.wedit
+    ? `<div class="row"><button class="btn gl sm" data-a="wedit">Ändern</button><button class="btn gl sm" data-a="wshow">Verlauf ansehen</button></div>`
+    : `<label class="fl">Gewicht heute (kg)<input id="w-in" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="${t?String(t.w).replace('.',','):''}" placeholder="z. B. ${kg1((last||{w:S.body.w}).w)}"></label>
+       <p class="mut" style="font-size:13px">Am besten jeden Morgen vor dem Frühstück wiegen.</p>
+       <button class="btn full" data-a="wsave">Gewicht speichern</button>`);
   return `<div class="card glass" id="wcard"><h2>Dein Gewicht</h2>${body}${low?'<p>Dein Gewicht ist für weiteres Abnehmen zu niedrig. Stell dein Ziel im Profil um und sprich im Zweifel mit deiner Ärztin oder deinem Arzt.</p>':''}</div>`;
 }
 let WP = [];
